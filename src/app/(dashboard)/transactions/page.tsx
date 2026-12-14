@@ -40,6 +40,8 @@ export default async function TransactionsPage({
   const accountId = typeof sp.accountId === "string" ? sp.accountId : "";
   const categoryId = typeof sp.categoryId === "string" ? sp.categoryId : "";
   const month = typeof sp.month === "string" ? sp.month : "";
+  const sort = sp.sort === "oldest" ? "oldest" : "newest";
+  const direction = sort === "oldest" ? "asc" : "desc";
   const autoNew = sp.new === "1";
 
   const where: Record<string, unknown> = { account: { householdId } };
@@ -51,15 +53,16 @@ export default async function TransactionsPage({
     where.date = { gte: start, lte: end };
   }
 
-  const [txns, accounts, categories] = await Promise.all([
+  const [txns, accounts, categories, totals] = await Promise.all([
     prisma.transaction.findMany({
       where,
       include: { category: true, account: true },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ date: direction }, { createdAt: direction }, { id: direction }],
       take: 500,
     }),
     prisma.account.findMany({ where: { householdId }, orderBy: { name: "asc" } }),
     prisma.category.findMany({ where: { householdId }, orderBy: { name: "asc" } }),
+    prisma.transaction.groupBy({ by: ["type"], where, _sum: { amountCents: true } }),
   ]);
 
   // Resolve transfer pairs (fetch all legs of any group present in the results).
@@ -159,7 +162,12 @@ export default async function TransactionsPage({
 
   return (
     <TransactionsClient
+      key={autoNew ? "add" : "list"}
       groups={groups}
+      sort={sort}
+      income={totals.find((total) => total.type === "INCOME")?._sum.amountCents ?? 0}
+      expense={totals.find((total) => total.type === "EXPENSE")?._sum.amountCents ?? 0}
+      currency={currency}
       accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
       categories={categories.map((c) => ({
         id: c.id,

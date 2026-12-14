@@ -90,6 +90,10 @@ export const fr: Dictionary = {
     markMainAccount: "En désigner un",
   },
   transactions: {
+    history: "Historique",
+    newest: "Plus récentes",
+    oldest: "Plus anciennes",
+    sortOrder: "Ordre de tri",
     title: "Transactions",
     subtitle: "Chaque centime qui entre et sort de votre foyer.",
     add: "Ajouter une transaction",
@@ -136,6 +140,9 @@ export const fr: Dictionary = {
     },
   },
   accounts: {
+    bringForward: "Mettre devant",
+    sendBack: "Envoyer derrière",
+    stackHint: "Touchez une carte pour la placer devant. Touchez celle de devant pour la renvoyer derrière.",
     title: "Comptes",
     summaryOne: "Solde total {amount} sur {count} compte.",
     summaryOther: "Solde total {amount} sur {count} comptes.",

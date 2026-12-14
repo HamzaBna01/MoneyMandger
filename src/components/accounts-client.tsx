@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Star } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Layers, Pencil, Plus, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { accountMeta } from "@/lib/accounts";
 import { formatCents } from "@/lib/money";
@@ -12,7 +12,6 @@ import {
 } from "@/components/account-dialog";
 import { useDict } from "@/components/i18n-provider";
 import { fmt } from "@/lib/i18n/interpolate";
-import { TiltCard } from "@/components/fx/tilt-card";
 import { CountUp } from "@/components/fx/count-up";
 
 export interface AccountView {
@@ -24,30 +23,92 @@ export interface AccountView {
   isPrimary: boolean;
 }
 
-/** Card finish per account type — the accent drives glow, orbit lines and the allocation bar. */
-const FINISH: Record<string, { accent: string; glow: string }> = {
-  BANK: { accent: "#36e2f5", glow: "rgb(54 226 245 / 0.32)" },
-  SAVINGS: { accent: "#a78bfa", glow: "rgb(167 139 250 / 0.34)" },
-  CASH: { accent: "#3ee08f", glow: "rgb(62 224 143 / 0.3)" },
-  CREDIT_CARD: { accent: "#ffb547", glow: "rgb(255 181 71 / 0.32)" },
+const ACCENTS: Record<string, string> = {
+  BANK: "var(--chart-2)",
+  SAVINGS: "var(--chart-3)",
+  CASH: "var(--positive)",
+  CREDIT_CARD: "var(--chart-4)",
 };
-const finishFor = (type: string) => FINISH[type] ?? FINISH.BANK;
+
+function subscribeOrder(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener("wallet-order", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("wallet-order", onChange);
+  };
+}
+
+function readOrder(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function orderedCards(accounts: AccountView[], saved: string | null) {
+  const fallback = [...accounts].reverse();
+  if (!saved) return fallback;
+  try {
+    const ids: unknown = JSON.parse(saved);
+    if (!Array.isArray(ids)) return fallback;
+    const remaining = new Map(fallback.map((account) => [account.id, account]));
+    const ordered: AccountView[] = [];
+    for (const id of ids) {
+      const account = remaining.get(id);
+      if (account) {
+        ordered.push(account);
+        remaining.delete(id);
+      }
+    }
+    return [...remaining.values(), ...ordered];
+  } catch {
+    return fallback;
+  }
+}
 
 const stagger = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 export function AccountsClient({
   accounts,
   currency,
+  householdId,
   total,
 }: {
   accounts: AccountView[];
   currency: string;
+  householdId: string;
   total: number;
 }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<AccountInitial | null>(null);
   const dict = useDict();
   const t = dict.accounts;
+
+  const storageKey = `barakah:wallet-order:${householdId}`;
+  const savedOrder = useSyncExternalStore(subscribeOrder, () => readOrder(storageKey), () => null);
+  const [temporaryOrder, setTemporaryOrder] = useState<string | null>(null);
+  const cards = orderedCards(accounts, temporaryOrder ?? savedOrder);
+  const front = cards.at(-1);
+
+  function moveCard(card: AccountView) {
+    const rest = cards.filter((other) => other.id !== card.id);
+    const next = card.id === front?.id ? [card, ...rest] : [...rest, card];
+    const order = JSON.stringify(next.map((item) => item.id));
+    try {
+      localStorage.setItem(storageKey, order);
+      setTemporaryOrder(null);
+      window.dispatchEvent(new Event("wallet-order"));
+    } catch {
+      setTemporaryOrder(order);
+    }
+  }
+
+  function editCard(card: AccountView) {
+    setEditing({ ...card, amount: card.amountInput });
+    setOpen(true);
+  }
 
   const openNew = () => {
     setEditing(null);
@@ -61,7 +122,7 @@ export function AccountsClient({
     .map((a) => ({ ...a, share: a.balanceCents / positiveTotal }));
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-6 xl:grid-cols-[1fr_1.1fr]">
       {/* ── Header: total + allocation ── */}
       <section
         className="reveal relative isolate overflow-hidden rounded-3xl border bg-card/50 p-6 backdrop-blur-xl sm:p-8"
@@ -115,8 +176,8 @@ export function AccountsClient({
                   style={
                     {
                       flex: `${s.share} 1 0%`,
-                      background: finishFor(s.type).accent,
-                      color: finishFor(s.type).accent,
+                      background: ACCENTS[s.type] ?? ACCENTS.BANK,
+                      color: ACCENTS[s.type] ?? ACCENTS.BANK,
                       "--i": i,
                     } as React.CSSProperties
                   }
@@ -129,8 +190,8 @@ export function AccountsClient({
                   <span
                     className="size-2 rounded-full"
                     style={{
-                      background: finishFor(s.type).accent,
-                      boxShadow: `0 0 8px ${finishFor(s.type).accent}`,
+                      background: ACCENTS[s.type] ?? ACCENTS.BANK,
+                      boxShadow: `0 0 8px ${ACCENTS[s.type] ?? ACCENTS.BANK}`,
                     }}
                   />
                   <span className="text-muted-foreground">{s.name}</span>
@@ -142,112 +203,64 @@ export function AccountsClient({
         )}
       </section>
 
-      {/* ── Account cards ── */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {accounts.map((a, i) => {
-          const meta = accountMeta(a.type);
-          const Icon = meta.icon;
-          const finish = finishFor(a.type);
-          return (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => {
-                setEditing({
-                  id: a.id,
-                  name: a.name,
-                  type: a.type,
-                  amount: a.amountInput,
-                  isPrimary: a.isPrimary,
-                });
-                setOpen(true);
-              }}
-              className="reveal rounded-2xl text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
-              style={stagger(i + 1)}
-            >
-              <TiltCard className="rounded-2xl" max={10}>
-                <div
-                  data-slot="card"
+      {front && (
+        <section className="mx-auto w-full max-w-lg px-1 py-2 sm:px-4">
+          <div className="isolate grid items-start">
+            {cards.map((card, index) => {
+              const isFront = card.id === front.id;
+              const action = cards.length === 1 ? t.dialog.editTitle : isFront ? t.sendBack : t.bringForward;
+              const Icon = accountMeta(card.type).icon;
+              return (
+                <article
+                  key={card.id}
                   className={cn(
-                    "relative isolate flex aspect-[1.7/1] min-h-44 flex-col justify-between overflow-hidden rounded-2xl p-5 text-white",
-                    !a.isPrimary && "ring-1 ring-white/10"
+                    "col-start-1 row-start-1 overflow-hidden rounded-2xl border bg-popover text-foreground shadow-sm transition-[margin] duration-300 motion-reduce:transition-none",
+                    isFront ? "border-primary/30 bg-linear-to-br from-popover to-secondary shadow-lg" : "border-input"
                   )}
                   style={{
-                    background: `radial-gradient(120% 140% at 100% 0%, ${finish.glow}, transparent 55%), radial-gradient(90% 120% at 0% 100%, rgb(212 255 58 / ${a.isPrimary ? 0.22 : 0.08}), transparent 60%), linear-gradient(135deg, #12151d, #07080c)`,
-                    boxShadow: a.isPrimary
-                      ? "0 0 0 1.5px rgb(212 255 58 / 0.75), 0 20px 60px -24px rgb(212 255 58 / 0.45)"
-                      : undefined,
+                    marginTop: index * 44,
+                    marginInline: Math.min(cards.length - 1 - index, 3) * 4,
                   }}
                 >
-                  {/* Orbit lines etched into the card */}
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 200 120"
-                    className="pointer-events-none absolute -inset-e-8 -top-4 -z-10 h-[130%] opacity-45"
+                  <button
+                    type="button"
+                    title={action}
+                    aria-label={`${card.name} — ${action}`}
+                    onClick={() => cards.length === 1 ? editCard(card) : moveCard(card)}
+                    className="block min-h-16 w-full px-4 text-start focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring sm:px-5"
                   >
-                    <ellipse cx="125" cy="60" rx="88" ry="32" fill="none" stroke={finish.accent} strokeWidth="0.6" transform="rotate(-16 125 60)" />
-                    <ellipse cx="125" cy="60" rx="66" ry="50" fill="none" stroke={finish.accent} strokeWidth="0.4" transform="rotate(26 125 60)" />
-                    <circle cx="190" cy="46" r="2.2" fill={finish.accent} />
-                  </svg>
-
-                  <div className="flex items-start justify-between gap-3">
-                    <span
-                      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/8 ring-1 ring-inset ring-white/15"
-                      style={{ color: finish.accent, boxShadow: `0 0 24px -6px ${finish.accent}` }}
-                    >
-                      <Icon className="size-5" />
+                    <span className="flex min-h-11 items-center gap-2">
+                      <Icon className="size-4 shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1 truncate font-semibold">{card.name}</span>
+                      {card.isPrimary && <Star aria-label={t.mainBadge} className="size-4 shrink-0 fill-current text-primary" />}
                     </span>
-                    <span className="flex flex-wrap items-center justify-end gap-1.5">
-                      {a.isPrimary && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#d4ff3a] px-2 py-0.5 text-[11px] font-semibold text-[#0b0e02]">
-                          <Star className="size-3 fill-current" />
-                          {t.mainBadge}
-                        </span>
-                      )}
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80 backdrop-blur">
-                        {t.types[a.type as keyof typeof t.types] ?? meta.label}
+                    {isFront && (
+                      <span className="block pb-5">
+                        <span className="block text-sm text-muted-foreground">{t.types[card.type as keyof typeof t.types]}</span>
+                        <span className="mt-5 block text-xs text-muted-foreground">{t.dialog.balance}</span>
+                        <bdi dir="ltr" className="block text-3xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">{formatCents(card.balanceCents, currency)}</bdi>
                       </span>
-                    </span>
-                  </div>
-
-                  <div className="min-w-0">
-                    {/* EMV chip */}
-                    <span
-                      aria-hidden
-                      className="mb-3 block h-6 w-8 rounded-md bg-gradient-to-br from-[#f5e7a8] via-[#c9a94e] to-[#8a6d22] shadow-inner"
-                    />
-                    <p className="truncate text-xs uppercase tracking-[0.16em] text-white/60">{a.name}</p>
-                    <CountUp
-                      cents={a.balanceCents}
-                      currency={currency}
-                      delay={300 + i * 120}
-                      className={cn(
-                        "font-display block truncate text-2xl font-bold tabular-nums",
-                        a.balanceCents < 0 && "text-negative"
+                    )}
+                  </button>
+                  {isFront && (
+                    <div className="flex flex-wrap items-center gap-2 border-t px-4 py-3 sm:px-5">
+                      <button type="button" onClick={() => editCard(card)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                        <Pencil className="size-4" />{t.dialog.editTitle}
+                      </button>
+                      {cards.length > 1 && (
+                        <button type="button" title={t.sendBack} aria-label={t.sendBack} onClick={() => moveCard(card)} className="ms-auto grid size-11 place-items-center rounded-full border border-primary/25 bg-primary/10 text-primary hover:bg-primary/20">
+                          <Layers className="size-5" />
+                        </button>
                       )}
-                    />
-                  </div>
-
-                  <span aria-hidden className="card-gloss pointer-events-none absolute inset-0" />
-                </div>
-              </TiltCard>
-            </button>
-          );
-        })}
-
-        {/* Ghost card — same action as the header button */}
-        <button
-          type="button"
-          onClick={openNew}
-          className="reveal group flex aspect-[1.7/1] min-h-44 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary/30 bg-card/30 text-sm font-medium text-muted-foreground backdrop-blur transition-all hover:border-primary/70 hover:bg-primary/5 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/60 outline-none"
-          style={stagger(accounts.length + 1)}
-        >
-          <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/30 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-90">
-            <Plus className="size-6" />
-          </span>
-          {t.add}
-        </button>
-      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          {cards.length > 1 && <p className="mt-4 px-2 text-center text-xs leading-relaxed text-muted-foreground">{t.stackHint}</p>}
+        </section>
+      )}
 
       <AccountDialog open={open} onOpenChange={setOpen} initial={editing} />
     </div>

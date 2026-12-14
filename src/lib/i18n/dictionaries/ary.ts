@@ -90,6 +90,10 @@ export const ary: Dictionary = {
     markMainAccount: "حدّد واحد",
   },
   transactions: {
+    history: "سجل المعاملات",
+    newest: "الجدد اللولين",
+    oldest: "القدام اللولين",
+    sortOrder: "الترتيب",
     title: "المعاملات",
     subtitle: "كلشي لي داخل وخارج من الأسرة ديالك.",
     add: "زيد معاملة",
@@ -136,6 +140,9 @@ export const ary: Dictionary = {
     },
   },
   accounts: {
+    bringForward: "حطّها القدّام",
+    sendBack: "رجّعها اللور",
+    stackHint: "ضغط على شي كارت باش تجيبها القدّام. ضغط على الكارت اللي فالقدّام باش ترجعها اللور.",
     title: "الحسابات",
     summaryOne: "الرصيد الإجمالي {amount} ف حساب واحد.",
     summaryOther: "الرصيد الإجمالي {amount} ف {count} حسابات.",

@@ -15,6 +15,7 @@ export default async function AccountsPage() {
 
   return (
     <AccountsClient
+      householdId={householdId}
       currency={household.baseCurrency}
       total={total}
       accounts={accounts.map((a) => ({

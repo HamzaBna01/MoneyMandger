@@ -91,6 +91,10 @@ export const en = {
     markMainAccount: "Mark one",
   },
   transactions: {
+    history: "Transaction history",
+    newest: "Newest first",
+    oldest: "Oldest first",
+    sortOrder: "Sort order",
     title: "Transactions",
     subtitle: "Every penny in and out of your household.",
     add: "Add transaction",
@@ -137,6 +141,9 @@ export const en = {
     },
   },
   accounts: {
+    bringForward: "Bring to front",
+    sendBack: "Send to back",
+    stackHint: "Tap a card to bring it forward. Tap the front card to send it back.",
     title: "Accounts",
     summaryOne: "Total balance {amount} across {count} account.",
     summaryOther: "Total balance {amount} across {count} accounts.",
