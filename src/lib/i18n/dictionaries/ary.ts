@@ -90,6 +90,9 @@ export const ary: Dictionary = {
     markMainAccount: "حدّد واحد",
   },
   transactions: {
+    edit: "بدّل",
+    rowActions: "الإجراءات ديال {name}",
+    confirmDelete: "واش بغيتي تمسح هاد المعاملة؟",
     history: "سجل المعاملات",
     newest: "الجدد اللولين",
     oldest: "القدام اللولين",

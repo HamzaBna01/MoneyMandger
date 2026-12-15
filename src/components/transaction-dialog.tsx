@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Loader2, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +28,6 @@ import { fmt } from "@/lib/i18n/interpolate";
 import { cn } from "@/lib/utils";
 import {
   saveTransaction,
-  deleteTransaction,
   type ActionState,
 } from "@/app/(dashboard)/transactions/actions";
 
@@ -80,15 +79,18 @@ export function TransactionDialog({
   accounts,
   categories,
   initial,
+  deleting,
+  onDelete,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   accounts: AccountOption[];
   categories: CategoryOption[];
   initial?: TxInitial | null;
+  deleting: boolean;
+  onDelete: (id: string) => void;
 }) {
   const [state, formAction, saving] = useActionState<ActionState, FormData>(saveTransaction, {});
-  const [deleting, startDelete] = useTransition();
   const dict = useDict();
   const d = dict.transactions.dialog;
   const typeLabel: Record<TxInitial["type"], string> = {
@@ -294,17 +296,7 @@ export function TransactionDialog({
                 variant="destructive"
                 className="me-auto h-11 rounded-xl"
                 disabled={deleting || saving}
-                onClick={() => {
-                  startDelete(async () => {
-                    const res = await deleteTransaction(initial!.id!);
-                    if (res.ok) {
-                      toast.success(dict.transactions.toast.deleted);
-                      onOpenChange(false);
-                    } else {
-                      toast.error(res.error ?? dict.common.couldNotDelete);
-                    }
-                  });
-                }}
+                onClick={() => onDelete(initial!.id!)}
               >
                 {deleting ? (
                   <Loader2 className="size-4 animate-spin" />

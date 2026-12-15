@@ -91,6 +91,9 @@ export const en = {
     markMainAccount: "Mark one",
   },
   transactions: {
+    edit: "Edit",
+    rowActions: "Actions for {name}",
+    confirmDelete: "Delete this transaction?",
     history: "Transaction history",
     newest: "Newest first",
     oldest: "Oldest first",

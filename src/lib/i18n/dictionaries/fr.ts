@@ -90,6 +90,9 @@ export const fr: Dictionary = {
     markMainAccount: "En désigner un",
   },
   transactions: {
+    edit: "Modifier",
+    rowActions: "Actions pour {name}",
+    confirmDelete: "Supprimer cette transaction ?",
     history: "Historique",
     newest: "Plus récentes",
     oldest: "Plus anciennes",

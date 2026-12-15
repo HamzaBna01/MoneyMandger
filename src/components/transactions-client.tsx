@@ -13,7 +13,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TransactionRow, type TxRowData } from "@/components/transaction-row";
+import { SwipeTransactionRow } from "@/components/swipe-transaction-row";
+import { deleteTransaction } from "@/app/(dashboard)/transactions/actions";
+import { toast } from "sonner";
+import type { TxRowData } from "@/components/transaction-row";
 import {
   TransactionDialog,
   type AccountOption,
@@ -64,6 +67,24 @@ export function TransactionsClient({
   const [editing, setEditing] = useState<TxInitial | null>(null);
   const [q, setQ] = useState(filters.q);
 
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [deleting, startDelete] = useTransition();
+
+  function remove(id: string) {
+    if (window.matchMedia("(width < 48rem)").matches && !window.confirm(t.confirmDelete)) return;
+    startDelete(async () => {
+      const result = await deleteTransaction(id);
+      if (result.ok) {
+        toast.success(t.toast.deleted);
+        setOpenRow(null);
+        setOpen(false);
+        if (autoNew) setParam("new", "");
+      } else {
+        toast.error(result.error ?? dict.common.couldNotDelete);
+      }
+    });
+  }
+
   function setParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (!value || value === ALL) params.delete(key);
@@ -82,10 +103,12 @@ export function TransactionsClient({
   }, [q]);
 
   function openAdd() {
+    setOpenRow(null);
     setEditing(null);
     setOpen(true);
   }
   function openEdit(init: TxInitial) {
+    setOpenRow(null);
     setEditing(init);
     setOpen(true);
   }
@@ -184,10 +207,14 @@ export function TransactionsClient({
               </p>
               <div className="divide-y px-1 sm:px-2">
                   {group.items.map((item) => (
-                    <TransactionRow
+                    <SwipeTransactionRow
                       key={item.row.id}
                       tx={item.row}
-                      onClick={() => openEdit(item.edit)}
+                      open={openRow === item.row.id}
+                      onOpenChange={(next) => setOpenRow(next ? item.row.id : null)}
+                      onEdit={() => openEdit(item.edit)}
+                      onDelete={() => remove(item.row.id)}
+                      deleting={deleting}
                     />
                   ))}
               </div>
@@ -206,6 +233,8 @@ export function TransactionsClient({
           accounts={accounts}
           categories={categories}
           initial={editing}
+          deleting={deleting}
+          onDelete={remove}
         />
       )}
     </div>
