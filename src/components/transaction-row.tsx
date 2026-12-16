@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyValue } from "@/components/money-visibility";
 import { Repeat } from "lucide-react";
 import { CategoryIcon } from "@/components/category-icon";
 import { useDict } from "@/components/i18n-provider";
@@ -76,7 +77,7 @@ export function TransactionRow({
         <p className="truncate text-xs text-muted-foreground">{tx.subtitle}</p>
       </div>
       <span className={cn("shrink-0 text-sm font-semibold tabular-nums", amount.cls)}>
-        {amount.text}
+        <MoneyValue>{amount.text}</MoneyValue>
       </span>
     </div>
   );

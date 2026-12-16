@@ -3,6 +3,9 @@ import type { Dictionary } from "./en";
 
 export const ary: Dictionary = {
   common: {
+    hideAmounts: "خبّي المبالغ",
+    showAmounts: "بيّن المبالغ",
+    amountHidden: "المبلغ مخبّي",
     appName: "Barakah",
     save: "سجّل",
     saveChanges: "سجّل التبديلات",
@@ -144,6 +147,13 @@ export const ary: Dictionary = {
     },
   },
   accounts: {
+    preview: "معاينة الكارطة",
+    design: "تصميم الكارطة",
+    network: "شبكة الأداء",
+    customNetwork: "سمية الشبكة",
+    otherNetwork: "أخرى",
+    noLogo: "بلا شعار",
+    previewName: "سمية الحساب",
     bringForward: "حطّها القدّام",
     sendBack: "رجّعها اللور",
     stackHint: "ضغط على شي كارت باش تجيبها القدّام. ضغط على الكارت اللي فالقدّام باش ترجعها اللور.",

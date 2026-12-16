@@ -4,6 +4,9 @@
 
 export const en = {
   common: {
+    hideAmounts: "Hide amounts",
+    showAmounts: "Show amounts",
+    amountHidden: "Amount hidden",
     appName: "Barakah",
     save: "Save",
     saveChanges: "Save changes",
@@ -145,6 +148,13 @@ export const en = {
     },
   },
   accounts: {
+    preview: "Card preview",
+    design: "Card design",
+    network: "Card network",
+    customNetwork: "Custom network name",
+    otherNetwork: "Other",
+    noLogo: "No logo",
+    previewName: "Account name",
     bringForward: "Bring to front",
     sendBack: "Send to back",
     stackHint: "Tap a card to bring it forward. Tap the front card to send it back.",

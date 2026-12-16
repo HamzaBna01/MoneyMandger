@@ -1,0 +1,42 @@
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  aspect-ratio: 85.6 / 53.98;
+  overflow: hidden;
+  border-radius: 1.05rem;
+  padding: 5.5%;
+  font-size: clamp(1rem, 4.5vw, 1.4rem);
+  text-align: start;
+  background-image: repeating-linear-gradient(0deg, transparent 0 2px, #ffffff0a 2px 3px),
+    linear-gradient(145deg, var(--shine), transparent 72%);
+  box-shadow: inset 0 0 0 1px #ffffff66, inset 0 -2px 2px #0004, 0 6px 14px -8px #0009;
+}
+.line, .hardware { display: flex; align-items: center; gap: .45em; }
+.line:last-child { align-items: end; }
+.chip {
+  width: 2.35em;
+  height: 1.75em;
+  position: relative;
+  border: 1px solid #81683b;
+  border-radius: .36em;
+  background: repeating-linear-gradient(0deg, transparent 0 29%, #87692d 30% 32%, transparent 33%),
+    linear-gradient(125deg, #fff2ab, #c59d4e 55%, #f6df99);
+}
+.chip::after { content: ""; position: absolute; inset: 14% 29%; background: linear-gradient(45deg,#cfb065,#f6e4ad); border: 1px solid #846931; border-radius: 24%; }
+.engraving,.rings { pointer-events: none; position: absolute; z-index: -1; inset: 15% -14% -20% 42%; opacity: .36; mask-image: linear-gradient(130deg, transparent, black 52%); }
+.engraving { display: grid; grid-template-columns: repeat(2,1fr); transform: rotate(-12deg); }
+.engraving i { position: relative; aspect-ratio: 1; align-self: center; border: 1px solid currentColor; transform: rotate(45deg); }
+.engraving i::before,.engraving i::after { content: ""; position: absolute; inset: 0; border: 1px solid currentColor; transform: rotate(45deg); }
+.engraving i::after { inset: 13%; transform: rotate(22.5deg); }
+.rings { background: repeating-radial-gradient(circle at 84% 90%,transparent 0 8px,currentColor 9px,transparent 10px 13px); }
+.mastercard { width: 2em; height: 1.2em; background: radial-gradient(circle at 68% 50%, #ffb000e6 0 39%, transparent 41%), radial-gradient(circle at 32% 50%, #ea322c 0 39%, transparent 41%); }
+.card[data-design="Light Green"] .chip, .card[data-design="Pearl Silver"] .chip, .card[data-design="Glacier Blue"] .chip { filter: saturate(.12); }
+.wordmark { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .83em; font-weight: 800; font-style: italic; }
+.wordmark[data-network="American Express"] { max-width: 7em; padding: .2em .4em; border-radius: .2em; background: #1665a3; color: white; font-size: .55em; line-height: 1.1; text-align: center; text-transform: uppercase; white-space: normal; }
+.wordmark[data-network="Discover"] { border-bottom: 2px solid #ed8b38; font-style: normal; text-transform: uppercase; font-size: .68em; }
+.wordmark[data-network="UnionPay"] { padding: .1em .4em; border-radius: .2em; background: linear-gradient(105deg,#a92835 33%,#25547a 33% 63%,#20766c 63%); color: white; font-size: .68em; }
+.wordmark[data-network="Other"] { font-style: normal; }

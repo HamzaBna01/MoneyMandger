@@ -29,6 +29,9 @@ export async function saveAccount(
     name: formData.get("name"),
     type: formData.get("type"),
     amount: formData.get("amount"),
+    cardDesign: formData.get("cardDesign") ?? undefined,
+    cardNetwork: formData.get("cardNetwork") ?? undefined,
+    cardNetworkName: formData.get("cardNetworkName") ?? undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
@@ -38,6 +41,13 @@ export async function saveAccount(
   if (!Number.isFinite(balanceCents)) {
     return { error: "Enter a valid balance." };
   }
+
+  const { cardDesign, cardNetwork, cardNetworkName } = parsed.data;
+  const appearance = {
+    cardDesign,
+    cardNetwork,
+    ...(cardNetwork && { cardNetworkName: cardNetwork === "Other" ? cardNetworkName : null }),
+  };
 
   const isPrimary = formData.get("isPrimary") === "1";
 
@@ -60,7 +70,7 @@ export async function saveAccount(
           : []),
         prisma.account.update({
           where: { id: parsed.data.id },
-          data: { name: parsed.data.name, type: parsed.data.type, balanceCents, isPrimary },
+          data: { name: parsed.data.name, type: parsed.data.type, balanceCents, isPrimary, ...appearance },
         }),
       ]);
     } else {
@@ -79,6 +89,7 @@ export async function saveAccount(
             balanceCents,
             currency: household.baseCurrency,
             isPrimary,
+            ...appearance,
           },
         });
       });

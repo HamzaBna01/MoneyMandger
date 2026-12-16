@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
+import { MoneyToggle } from "./money-visibility";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { UserChip } from "@/components/user-chip";
@@ -27,9 +28,10 @@ export function AppSidebar({
 
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-e bg-sidebar backdrop-blur-2xl md:flex">
-      <div className="flex items-center justify-between px-5 py-4">
+      <div className="flex items-center justify-between px-3 py-4">
         <Logo />
         <div className="flex items-center gap-1">
+          <MoneyToggle />
           <LanguageSwitcher />
           <ThemeToggle />
         </div>

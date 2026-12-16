@@ -25,6 +25,9 @@ export default async function AccountsPage() {
         balanceCents: a.balanceCents,
         amountInput: centsToInput(a.balanceCents),
         isPrimary: a.isPrimary,
+        cardDesign: a.cardDesign,
+        cardNetwork: a.cardNetwork,
+        cardNetworkName: a.cardNetworkName,
       }))}
     />
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/money-visibility";
 import { useActionState, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
@@ -113,7 +114,7 @@ export function CreditDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="total">{d.amount}</Label>
-              <Input id="total" name="total" inputMode="decimal" defaultValue={initial?.total ?? "0"} required />
+              <MoneyInput id="total" name="total" defaultValue={initial?.total ?? "0"} required />
             </div>
           </div>
 

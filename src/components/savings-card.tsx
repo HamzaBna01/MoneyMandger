@@ -1,9 +1,12 @@
+"use client";
+
+import { useMoneyFormatter } from "@/components/money-visibility";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Coins, Target, ArrowRight, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatCents, formatSignedCents } from "@/lib/money";
+import { formatSignedCents } from "@/lib/money";
 import type { SavingsProjection } from "@/lib/savings";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
@@ -25,6 +28,8 @@ export function SavingsCard({
   dict: Dictionary;
   locale: Locale;
 }) {
+  const displayMoney = useMoneyFormatter();
+  const displaySignedMoney = useMoneyFormatter(formatSignedCents);
   const { currentCents, monthlyAvgCents, yearEndCents, goal } = projection;
   const t = dict.savings;
   const df = dateLocale(locale);
@@ -73,7 +78,7 @@ export function SavingsCard({
               )}
             >
               {fmt(t.perMonth, {
-                amount: formatSignedCents(monthlyAvgCents, currency),
+                amount: displaySignedMoney(monthlyAvgCents, currency),
               })}
             </p>
           </div>
@@ -82,7 +87,7 @@ export function SavingsCard({
         {/* Year-end projection */}
         <div className="rounded-xl border border-dashed border-primary/25 bg-primary/5 px-3 py-2.5 text-sm text-muted-foreground">
           {fmt(t.onPace, {
-            amount: formatCents(yearEndCents, currency),
+            amount: displayMoney(yearEndCents, currency),
             year: yearLabel,
           })}
         </div>
@@ -95,12 +100,12 @@ export function SavingsCard({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
                   {fmt(t.goalLabel, {
-                    amount: formatCents(goal.monthlyTargetCents, currency),
+                    amount: displayMoney(goal.monthlyTargetCents, currency),
                   })}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {fmt(t.targetBy, {
-                    amount: formatCents(goal.targetCents, currency),
+                    amount: displayMoney(goal.targetCents, currency),
                     date: format(goal.deadline, "d MMM yyyy", { locale: df }),
                   })}
                 </p>
@@ -121,8 +126,8 @@ export function SavingsCard({
             <p className="text-xs tabular-nums text-muted-foreground">
               {goal.remainingCents > 0
                 ? fmt(t.toGo, {
-                    remaining: formatCents(goal.remainingCents, currency),
-                    projected: formatCents(goal.projectedCents, currency),
+                    remaining: displayMoney(goal.remainingCents, currency),
+                    projected: displayMoney(goal.projectedCents, currency),
                   })
                 : t.goalReached}
             </p>
@@ -132,8 +137,8 @@ export function SavingsCard({
                 <AlertTriangle className="size-4 shrink-0" />
                 <span>
                   {fmt(t.behindWarning, {
-                    pace: formatCents(Math.max(0, monthlyAvgCents), currency),
-                    shortfall: formatCents(goal.shortfallCents, currency),
+                    pace: displayMoney(Math.max(0, monthlyAvgCents), currency),
+                    shortfall: displayMoney(goal.shortfallCents, currency),
                   })}
                 </span>
               </p>

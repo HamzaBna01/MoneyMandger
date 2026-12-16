@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus, LogOut, Ellipsis } from "lucide-react";
@@ -29,7 +29,6 @@ const SLOT_COUNT = 5;
 /**
  * Floating glass dock for phones: Home, Activity, a raised "+" button,
  * Accounts and a "More" sheet holding every other page plus the profile.
- * Slides out of the way while scrolling down and returns on scroll up.
  */
 export function BottomNav({
   userName,
@@ -43,8 +42,6 @@ export function BottomNav({
   const pathname = usePathname();
   const dict = useDict();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const lastY = useRef(0);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -60,30 +57,10 @@ export function BottomNav({
   ];
   const activeSlot = slotActive.indexOf(true);
 
-  // Hide while scrolling down the page, show again on the way up. The app
-  // scrolls inside <main>, so listen in the capture phase.
-  useEffect(() => {
-    const onScroll = (e: Event) => {
-      const el = e.target;
-      if (!(el instanceof HTMLElement) || el.tagName !== "MAIN") return;
-      const y = el.scrollTop;
-      const dy = y - lastY.current;
-      if (Math.abs(dy) > 6) setHidden(dy > 0 && y > 80);
-      lastY.current = y;
-    };
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    return () => document.removeEventListener("scroll", onScroll, { capture: true });
-  }, []);
-
   return (
     <>
-      <nav
-        className={cn(
-          "fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] z-40 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden",
-          hidden && !moreOpen && "translate-y-[calc(100%+1.5rem)]"
-        )}
-      >
-        <div className="dock relative mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-[1.75rem] border bg-background/85 px-1 backdrop-blur-2xl">
+      <nav className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] z-40 md:hidden">
+        <div className="dock relative mx-auto grid h-14 max-w-md grid-cols-5 items-center rounded-3xl border bg-background/85 px-1 backdrop-blur-2xl">
           {/* Sliding active pill */}
           {activeSlot >= 0 && (
             <span
@@ -103,7 +80,7 @@ export function BottomNav({
             <Link
               href="/transactions?new=1"
               aria-label={dict.dashboard.addTransaction}
-              className="dock-add relative flex size-14 -translate-y-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-[5px] ring-background transition-transform duration-300 active:scale-90"
+              className="dock-add relative flex size-12 -translate-y-2 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background transition-transform duration-300 active:scale-90"
             >
               <Plus className="size-6" strokeWidth={2.5} />
             </Link>

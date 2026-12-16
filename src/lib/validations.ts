@@ -1,3 +1,4 @@
+import { cardDesigns, cardNetworks } from "./card-appearance";
 import { z } from "zod";
 
 export const signupSchema = z.object({
@@ -24,6 +25,12 @@ export const accountSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
   type: z.enum(accountTypes),
   amount: amountString, // current/initial balance
+  cardDesign: z.enum(cardDesigns).optional(),
+  cardNetwork: z.enum(cardNetworks).optional(),
+  cardNetworkName: z.string().trim().max(24).optional(),
+}).refine(data => data.cardNetwork !== "Other" || Boolean(data.cardNetworkName), {
+  message: "Enter a network name",
+  path: ["cardNetworkName"],
 });
 
 export const transactionSchema = z

@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/money-visibility";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Loader2, Trash2, Wallet } from "lucide-react";
@@ -172,10 +173,9 @@ export function TransactionDialog({
 
             <div className="space-y-2">
               <Label htmlFor="amount">{d.amount}</Label>
-              <Input
+              <MoneyInput
                 id="amount"
                 name="amount"
-                inputMode="decimal"
                 placeholder="0.00"
                 className="h-14 rounded-xl bg-primary/5 px-4 text-2xl font-semibold tabular-nums md:text-2xl"
                 value={amount}

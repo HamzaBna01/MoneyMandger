@@ -1,3 +1,4 @@
+import { MoneyValue } from "@/components/money-visibility";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,7 +57,7 @@ export function TopSpendingCard({
                   </p>
                   <div className="text-end">
                     <p className="text-sm font-medium tabular-nums">
-                      {formatCents(c.amountCents, currency)}
+                      <MoneyValue>{formatCents(c.amountCents, currency)}</MoneyValue>
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
                       {Math.round(share)}%

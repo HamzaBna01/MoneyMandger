@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyValue } from "@/components/money-visibility";
 import { useEffect, useState } from "react";
 import { formatCents } from "@/lib/money";
 
@@ -37,5 +38,5 @@ export function CountUp({
     return () => cancelAnimationFrame(raf);
   }, [cents, duration, delay]);
 
-  return <span className={className}>{formatCents(value, currency)}</span>;
+  return <span className={className}><MoneyValue>{formatCents(value, currency)}</MoneyValue></span>;
 }

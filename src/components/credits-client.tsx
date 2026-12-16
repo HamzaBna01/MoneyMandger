@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput, MoneyValue } from "@/components/money-visibility";
 import { useMemo, useState, useTransition } from "react";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ export function CreditsClient({
   const [editing, setEditing] = useState<CreditInitial | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [paymentFor, setPaymentFor] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const t = dict.credits;
 
@@ -85,7 +87,7 @@ export function CreditsClient({
                       </span>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">{credit.description ?? t.noDescription}</p>
-                    <p className="mt-2 text-sm">{credit.summary}</p>
+                    <p className="mt-2 text-sm"><MoneyValue>{credit.summary}</MoneyValue></p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {credit.direction === "LENT" ? t.direction.lent : t.direction.borrowed}
                       {credit.dueLabel ? ` · ${t.due} ${credit.dueLabel}` : ""}
@@ -126,39 +128,45 @@ export function CreditsClient({
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
                   <div>
-                    <p className="text-sm font-semibold">{formatCents(credit.totalCents, credit.currency)}</p>
+                    <p className="text-sm font-semibold"><MoneyValue>{formatCents(credit.totalCents, credit.currency)}</MoneyValue></p>
                     <p className="text-xs text-muted-foreground">{t.total}</p>
                   </div>
                   <div>
-                    <p className="text-sm font-semibold">{formatCents(credit.paidCents, credit.currency)}</p>
+                    <p className="text-sm font-semibold"><MoneyValue>{formatCents(credit.paidCents, credit.currency)}</MoneyValue></p>
                     <p className="text-xs text-muted-foreground">{t.paid}</p>
                   </div>
                   <div>
-                    <p className="text-sm font-semibold">{formatCents(credit.remainingCents, credit.currency)}</p>
+                    <p className="text-sm font-semibold"><MoneyValue>{formatCents(credit.remainingCents, credit.currency)}</MoneyValue></p>
                     <p className="text-xs text-muted-foreground">{t.remaining}</p>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={payingId === credit.id || pending}
-                    onClick={() => {
-                      const value = window.prompt(t.recordPaymentPrompt ?? "Enter payment amount");
-                      if (!value) return;
+                  {paymentFor === credit.id ? (
+                    <form className="flex flex-wrap items-center gap-2" onSubmit={e => {
+                      e.preventDefault();
+                      const value = new FormData(e.currentTarget).get("amount") as string;
                       setPayingId(credit.id);
                       startTransition(async () => {
-                        const res = await addPayment(credit.id, value, t.toast.paymentNote);
-                        if (res.ok) {
-                          toast.success(t.toast.paymentAdded);
-                        } else {
-                          toast.error(res.error ?? t.toast.paymentFailed);
+                        try {
+                          const res = await addPayment(credit.id, value, t.toast.paymentNote);
+                          if (res.ok) {
+                            toast.success(t.toast.paymentAdded);
+                            setPaymentFor(null);
+                          } else {
+                            toast.error(res.error ?? t.toast.paymentFailed);
+                          }
+                        } finally {
+                          setPayingId(null);
                         }
-                        setPayingId(null);
                       });
-                    }}
-                  >
-                    {payingId === credit.id ? <Loader2 className="size-4 animate-spin" /> : null}
-                    {t.recordPayment}
-                  </Button>
+                    }}>
+                      <MoneyInput name="amount" aria-label={t.dialog.amount} placeholder={t.dialog.amount} className="w-28" required autoFocus />
+                      <Button size="sm" type="submit" disabled={pending}>{t.recordPayment}</Button>
+                      <Button size="sm" type="button" variant="ghost" onClick={() => setPaymentFor(null)}>{dict.common.cancel}</Button>
+                    </form>
+                  ) : (
+                    <Button size="sm" variant="outline" disabled={payingId !== null || pending} onClick={() => setPaymentFor(credit.id)}>
+                      {t.recordPayment}
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

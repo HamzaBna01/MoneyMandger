@@ -1,9 +1,11 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/money-visibility";
 import { useState, useSyncExternalStore } from "react";
-import { Layers, Pencil, Plus, Star } from "lucide-react";
+import { Layers, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { accountMeta } from "@/lib/accounts";
+import { PhysicalCard } from "./physical-card";
+import type { CardAppearance } from "@/lib/card-appearance";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
@@ -14,7 +16,7 @@ import { useDict } from "@/components/i18n-provider";
 import { fmt } from "@/lib/i18n/interpolate";
 import { CountUp } from "@/components/fx/count-up";
 
-export interface AccountView {
+export interface AccountView extends CardAppearance {
   id: string;
   name: string;
   type: string;
@@ -86,6 +88,7 @@ export function AccountsClient({
   const dict = useDict();
   const t = dict.accounts;
 
+  const displayMoney = useMoneyFormatter();
   const storageKey = `barakah:wallet-order:${householdId}`;
   const savedOrder = useSyncExternalStore(subscribeOrder, () => readOrder(storageKey), () => null);
   const [temporaryOrder, setTemporaryOrder] = useState<string | null>(null);
@@ -136,7 +139,7 @@ export function AccountsClient({
             <h1 className="font-display text-3xl font-bold sm:text-4xl">{t.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {fmt(accounts.length === 1 ? t.summaryOne : t.summaryOther, {
-                amount: formatCents(total, currency),
+                amount: displayMoney(total, currency),
                 count: accounts.length,
               })}
             </p>
@@ -209,7 +212,6 @@ export function AccountsClient({
             {cards.map((card, index) => {
               const isFront = card.id === front.id;
               const action = cards.length === 1 ? t.dialog.editTitle : isFront ? t.sendBack : t.bringForward;
-              const Icon = accountMeta(card.type).icon;
               return (
                 <article
                   key={card.id}
@@ -227,20 +229,10 @@ export function AccountsClient({
                     title={action}
                     aria-label={`${card.name} — ${action}`}
                     onClick={() => cards.length === 1 ? editCard(card) : moveCard(card)}
-                    className="block min-h-16 w-full px-4 text-start focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring sm:px-5"
+                    className="block w-full rounded-2xl text-start focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
                   >
-                    <span className="flex min-h-11 items-center gap-2">
-                      <Icon className="size-4 shrink-0 text-primary" />
-                      <span className="min-w-0 flex-1 truncate font-semibold">{card.name}</span>
-                      {card.isPrimary && <Star aria-label={t.mainBadge} className="size-4 shrink-0 fill-current text-primary" />}
-                    </span>
-                    {isFront && (
-                      <span className="block pb-5">
-                        <span className="block text-sm text-muted-foreground">{t.types[card.type as keyof typeof t.types]}</span>
-                        <span className="mt-5 block text-xs text-muted-foreground">{t.dialog.balance}</span>
-                        <bdi dir="ltr" className="block text-3xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]">{formatCents(card.balanceCents, currency)}</bdi>
-                      </span>
-                    )}
+                    <PhysicalCard {...card} main={card.isPrimary} amount={formatCents(card.balanceCents, currency)}
+                      balanceLabel={t.dialog.balance} typeLabel={t.types[card.type as keyof typeof t.types]} />
                   </button>
                   {isFront && (
                     <div className="flex flex-wrap items-center gap-2 border-t px-4 py-3 sm:px-5">
@@ -262,7 +254,7 @@ export function AccountsClient({
         </section>
       )}
 
-      <AccountDialog open={open} onOpenChange={setOpen} initial={editing} />
+      {open && <AccountDialog currency={currency} open={open} onOpenChange={setOpen} initial={editing} />}
     </div>
   );
 }

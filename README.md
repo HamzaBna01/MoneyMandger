@@ -77,12 +77,15 @@ With MySQL running:
 
 (Or run `CREATE DATABASE barakah_dev;` from any MySQL client / phpMyAdmin.)
 
-### 4. Run migrations + seed
+### 4. Initialize a new local MariaDB database and seed it
 
 ```bash
-npx prisma migrate dev
+node scripts/generate-prisma.mjs
+npx prisma db push --schema prisma/.mysql/schema.prisma
 npx prisma db seed
 ```
+
+For an existing installation, skip initialization and start the app. The dev script selects the Prisma client using your local database URL. PostgreSQL deployments use the checked-in schema and migrations.
 
 The seed creates a demo household **"Barakah Family"** with accounts, categories, budgets,
 a handful of transactions (including a transfer), and recurring rules.

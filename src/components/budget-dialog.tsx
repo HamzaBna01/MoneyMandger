@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/money-visibility";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2, Trash2 } from "lucide-react";
@@ -20,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDict } from "@/components/i18n-provider";
 import { tCategory } from "@/lib/i18n/get-dictionary";
@@ -118,10 +118,9 @@ export function BudgetDialog({
 
           <div className="space-y-2">
             <Label htmlFor="amount">{d.monthlyLimit}</Label>
-            <Input
+            <MoneyInput
               id="amount"
               name="amount"
-              inputMode="decimal"
               placeholder="0.00"
               defaultValue={initial?.amount ?? ""}
               required

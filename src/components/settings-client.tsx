@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/money-visibility";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
@@ -234,13 +235,12 @@ function SavingsGoalCard({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="sg-amount">{t.target}</Label>
-              <Input
+              <MoneyInput
                 id="sg-amount"
                 name="amount"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder={t.targetPlaceholder}
-                inputMode="decimal"
                 disabled={disabled}
               />
             </div>

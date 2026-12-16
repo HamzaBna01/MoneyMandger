@@ -48,3 +48,4 @@ CLAUDE.md
 AGENTS.md
 memory/
 prisma/migrations-mysql-backup/
+/prisma/.mysql/

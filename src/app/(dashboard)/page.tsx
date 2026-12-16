@@ -71,7 +71,7 @@ export default async function DashboardPage() {
       topSpendingCategories(householdId, start, end),
       prisma.account.findFirst({
         where: { householdId, isPrimary: true },
-        select: { name: true, type: true, balanceCents: true },
+        select: { name: true, type: true, balanceCents: true, cardDesign: true, cardNetwork: true, cardNetworkName: true },
       }),
     ]);
 

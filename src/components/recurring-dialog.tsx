@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/money-visibility";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2, Trash2 } from "lucide-react";
@@ -146,10 +147,9 @@ export function RecurringDialog({
 
           <div className="space-y-2">
             <Label htmlFor="amount">{d.amount}</Label>
-            <Input
+            <MoneyInput
               id="amount"
               name="amount"
-              inputMode="decimal"
               placeholder="0.00"
               defaultValue={initial?.amount ?? ""}
               required

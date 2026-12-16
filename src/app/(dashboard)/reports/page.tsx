@@ -1,3 +1,4 @@
+import { MoneyValue } from "@/components/money-visibility";
 import { parse, subMonths, format } from "date-fns";
 import { TrendingUp, TrendingDown, Scale } from "lucide-react";
 import { requireHousehold } from "@/lib/session";
@@ -102,19 +103,19 @@ export default async function ReportsPage({
       <div className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           label={t.income}
-          value={formatCents(monthTotals.income, currency)}
+          value={<MoneyValue>{formatCents(monthTotals.income, currency)}</MoneyValue>}
           icon={TrendingUp}
           tone="positive"
         />
         <MetricCard
           label={t.expense}
-          value={formatCents(monthTotals.expense, currency)}
+          value={<MoneyValue>{formatCents(monthTotals.expense, currency)}</MoneyValue>}
           icon={TrendingDown}
           tone="negative"
         />
         <MetricCard
           label={t.net}
-          value={formatCents(net, currency)}
+          value={<MoneyValue>{formatCents(net, currency)}</MoneyValue>}
           icon={Scale}
           tone={net >= 0 ? "positive" : "negative"}
         />

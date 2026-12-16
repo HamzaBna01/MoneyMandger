@@ -202,6 +202,9 @@ model Account {
   type         AccountType @default(BANK)
   balanceCents Int         @default(0)
   currency     String      @default("MAD")
+  cardDesign      String?
+  cardNetwork     String?
+  cardNetworkName String?
   // The household's main account (e.g. where salary lands). At most one per
   // household — the app clears the flag on others when a new primary is set.
   isPrimary    Boolean     @default(false)

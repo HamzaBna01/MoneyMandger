@@ -12,7 +12,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import { formatCents } from "@/lib/money";
+import { useAmountsHidden, useMoneyFormatter } from "./money-visibility";
 import { useDict } from "@/components/i18n-provider";
 
 const PALETTE = [
@@ -45,12 +45,14 @@ export function SpendingDonut({
   currency: string;
 }) {
   const dict = useDict();
+  const hidden = useAmountsHidden();
+  const displayMoney = useMoneyFormatter();
   if (data.length === 0) {
     return <Empty text={dict.reports.noSpending} />;
   }
   return (
     <ResponsiveContainer width="100%" height={280}>
-      <PieChart>
+      <PieChart accessibilityLayer={!hidden}>
         <Pie
           data={data}
           dataKey="value"
@@ -65,7 +67,7 @@ export function SpendingDonut({
           ))}
         </Pie>
         <Tooltip
-          formatter={(value) => formatCents(Number(value), currency)}
+          formatter={(value) => displayMoney(Number(value), currency)}
           contentStyle={tooltipStyle}
         />
         <Legend
@@ -88,11 +90,13 @@ export function IncomeExpenseBars({
   currency: string;
 }) {
   const dict = useDict();
+  const hidden = useAmountsHidden();
+  const displayMoney = useMoneyFormatter();
   const legendLabel = (value: string) =>
     value === "income" ? dict.reports.legendIncome : dict.reports.legendExpense;
   return (
     <ResponsiveContainer width="100%" height={280}>
-      <BarChart data={data} barGap={4}>
+      <BarChart accessibilityLayer={!hidden} data={data} barGap={4}>
         <XAxis
           dataKey="month"
           tickLine={false}
@@ -100,14 +104,14 @@ export function IncomeExpenseBars({
           tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
         />
         <YAxis
+          tick={hidden ? false : { fontSize: 12, fill: "var(--muted-foreground)" }}
           tickFormatter={(v: number) => `${Math.round(v / 100000)}k`}
           tickLine={false}
           axisLine={false}
           width={36}
-          tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
         />
         <Tooltip
-          formatter={(value) => formatCents(Number(value), currency)}
+          formatter={(value) => displayMoney(Number(value), currency)}
           cursor={{ fill: "var(--muted)", opacity: 0.4 }}
           contentStyle={tooltipStyle}
         />

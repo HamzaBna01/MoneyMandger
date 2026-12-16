@@ -3,6 +3,9 @@ import type { Dictionary } from "./en";
 
 export const fr: Dictionary = {
   common: {
+    hideAmounts: "Masquer les montants",
+    showAmounts: "Afficher les montants",
+    amountHidden: "Montant masqué",
     appName: "Barakah",
     save: "Enregistrer",
     saveChanges: "Enregistrer les modifications",
@@ -144,6 +147,13 @@ export const fr: Dictionary = {
     },
   },
   accounts: {
+    preview: "Aperçu de la carte",
+    design: "Design de la carte",
+    network: "Réseau de paiement",
+    customNetwork: "Nom du réseau",
+    otherNetwork: "Autre",
+    noLogo: "Sans logo",
+    previewName: "Nom du compte",
     bringForward: "Mettre devant",
     sendBack: "Envoyer derrière",
     stackHint: "Touchez une carte pour la placer devant. Touchez celle de devant pour la renvoyer derrière.",

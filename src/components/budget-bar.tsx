@@ -1,10 +1,10 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/money-visibility";
 import { CategoryIcon } from "@/components/category-icon";
 import { useDict } from "@/components/i18n-provider";
 import { tCategory } from "@/lib/i18n/get-dictionary";
 import { fmt } from "@/lib/i18n/interpolate";
-import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export interface BudgetBarData {
@@ -25,6 +25,7 @@ function status(pct: number) {
 
 export function BudgetBar({ data }: { data: BudgetBarData }) {
   const dict = useDict();
+  const displayMoney = useMoneyFormatter();
   const pct = data.limitCents > 0 ? (data.spentCents / data.limitCents) * 100 : 0;
   const clamped = Math.min(pct, 100);
   const s = status(pct);
@@ -39,16 +40,16 @@ export function BudgetBar({ data }: { data: BudgetBarData }) {
         </div>
         <div className="text-right">
           <p className="text-sm font-medium tabular-nums">
-            {formatCents(data.spentCents, data.currency)}
+            {displayMoney(data.spentCents, data.currency)}
             <span className="text-muted-foreground">
               {" "}
-              / {formatCents(data.limitCents, data.currency)}
+              / {displayMoney(data.limitCents, data.currency)}
             </span>
           </p>
           <p className={cn("text-xs tabular-nums", s.text)}>
             {remaining >= 0
-              ? fmt(dict.budgets.left, { amount: formatCents(remaining, data.currency) })
-              : fmt(dict.budgets.over, { amount: formatCents(-remaining, data.currency) })}
+              ? fmt(dict.budgets.left, { amount: displayMoney(remaining, data.currency) })
+              : fmt(dict.budgets.over, { amount: displayMoney(-remaining, data.currency) })}
           </p>
         </div>
       </div>

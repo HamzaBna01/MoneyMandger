@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyValue } from "@/components/money-visibility";
 import { useState, useTransition } from "react";
 import { Plus, Play, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -142,7 +143,7 @@ export function RecurringClient({
                   )}
                 >
                   {r.type === "INCOME" ? "+" : "-"}
-                  {formatCents(r.amountCents, r.currency)}
+                  <MoneyValue>{formatCents(r.amountCents, r.currency)}</MoneyValue>
                 </span>
               </button>
             ))}
