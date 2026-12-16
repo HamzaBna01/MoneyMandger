@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDownLeft, ArrowUpRight, ArrowUpDown, CalendarDays, CreditCard, Grid2X2, Plus, Search, Wallet, Wifi, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarDays, CreditCard, Grid2X2, Plus, Search, SlidersHorizontal, Wallet, Wifi, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -67,6 +67,8 @@ export function TransactionsClient({
   const [editing, setEditing] = useState<TxInitial | null>(null);
   const [q, setQ] = useState(filters.q);
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const hasFilters = Boolean(filters.month || filters.accountId || filters.categoryId || sort === "oldest");
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
 
@@ -113,9 +115,14 @@ export function TransactionsClient({
     setOpen(true);
   }
 
+  const sortSelect = (
+    <FilterSelect icon={ArrowUpDown} value={sort} onChange={(v) => setParam("sort", v)}
+      placeholder={t.sortOrder} options={[{ value: "newest", label: t.newest }, { value: "oldest", label: t.oldest }]} />
+  );
+
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <header className="relative isolate overflow-hidden rounded-2xl border border-emerald-800/15 bg-[#edf6e8] p-4 text-[#163e2d] sm:p-6 dark:border-white/10 dark:bg-[#19382b] dark:text-emerald-50">
+      <header className="relative isolate overflow-hidden py-2 md:rounded-2xl md:border md:border-emerald-800/15 md:bg-[#edf6e8] md:p-6 md:text-[#163e2d] md:dark:border-white/10 md:dark:bg-[#19382b] md:dark:text-emerald-50">
         <div aria-hidden="true" className="pointer-events-none absolute -end-2 -top-5 -z-10 h-32 w-28 rounded-full bg-lime-300/25 sm:end-10 sm:top-2 sm:scale-150">
           <div className="absolute start-2 top-14 h-12 w-20 rotate-12 rounded-lg bg-emerald-950 shadow-md" />
           <div className="absolute start-0 top-11 h-12 w-20 -rotate-12 rounded-lg border border-white/30 bg-linear-to-br from-lime-400 via-green-500 to-emerald-700 p-2 shadow-lg">
@@ -123,39 +130,56 @@ export function TransactionsClient({
             <div className="mt-3 h-1 w-8 rounded bg-white/85" />
           </div>
         </div>
-        <div className="min-h-20 pe-20 sm:pe-48">
+        <div className="flex min-h-20 flex-col justify-center pe-24 md:block md:pe-48">
           <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{t.title}</h1>
-          <p className="mt-1 max-w-md text-sm leading-snug opacity-80">{t.subtitle}</p>
+          <p className="mt-1 hidden max-w-md text-sm md:block leading-snug opacity-80">{t.subtitle}</p>
         </div>
-        <Button onClick={openAdd} className="mt-2 h-11 w-full rounded-xl bg-emerald-800 font-semibold text-white hover:bg-emerald-900 sm:w-auto">
+        <Button onClick={openAdd} className="mt-2 hidden h-11 w-full rounded-xl md:inline-flex bg-emerald-800 font-semibold text-white hover:bg-emerald-900 sm:w-auto">
           <Plus className="size-4" />{t.add}
         </Button>
       </header>
 
       <dl className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
-          { label: t.income, value: income, Icon: ArrowDownLeft, tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" },
-          { label: t.expense, value: -expense, Icon: ArrowUpRight, tone: "bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200" },
-          { label: dict.reports.net, value: income - expense, Icon: Wallet, tone: "bg-muted text-foreground" },
-        ].map(({ label, value, Icon, tone }) => (
-          <div key={label} className={`min-w-0 rounded-xl p-2.5 ring-1 ring-inset ring-foreground/5 sm:p-4 ${tone}`}>
-            <dt className="flex flex-wrap items-center gap-1 text-xs font-medium"><Icon className="size-4" />{label}</dt>
+          { label: t.income, value: income, Icon: ArrowDown, chip: "bg-emerald-200/60 dark:bg-emerald-900", tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" },
+          { label: t.expense, value: -expense, Icon: ArrowUp, chip: "bg-rose-200/70 dark:bg-rose-900", tone: "bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200" },
+          { label: dict.reports.net, value: income - expense, Icon: Wallet, chip: "bg-primary/15 text-primary", tone: "bg-muted text-foreground" },
+        ].map(({ label, value, Icon, chip, tone }) => (
+          <div key={label} className={`min-w-0 rounded-xl p-2 ring-1 ring-inset ring-foreground/5 sm:p-4 ${tone}`}>
+            <dt className="flex items-center gap-1.5 text-xs font-medium">
+              <span className={`grid size-6 shrink-0 place-items-center rounded-full ${chip}`}><Icon aria-hidden className="size-3.5" /></span>
+              {label}
+            </dt>
             <dd dir="ltr" className="mt-1.5 text-start text-sm font-bold tabular-nums [overflow-wrap:anywhere] sm:text-xl rtl:text-right">{formatSignedCents(value, currency)}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-[1.5fr_repeat(3,minmax(0,1fr))]">
-          <div className="relative min-w-0 sm:col-span-3 lg:col-span-1">
-            <Search className="absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Button onClick={openAdd} className="flex h-11 w-full rounded-xl bg-emerald-800 font-semibold text-white hover:bg-emerald-900 md:hidden">
+        <Plus aria-hidden className="size-4" />{t.add}
+      </Button>
+
+      <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-[1.5fr_repeat(3,minmax(0,1fr))]">
+        <div className="flex min-w-0 gap-2 md:col-span-3 lg:col-span-1">
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t.searchNotes}
               aria-label={t.searchNotes}
-              className="h-11 rounded-xl bg-card ps-9"
+              className="h-11 rounded-xl bg-card ps-10"
             />
           </div>
+          <Button type="button" variant="outline" aria-label={t.filters} title={t.filters}
+            aria-expanded={filtersOpen} aria-controls="transaction-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className="relative size-11 shrink-0 rounded-xl bg-card text-primary aria-expanded:bg-accent md:hidden">
+            <SlidersHorizontal aria-hidden className="size-5" />
+            {hasFilters && <span aria-hidden className="absolute end-1.5 top-1.5 size-2 rounded-full bg-primary" />}
+          </Button>
+        </div>
+        <div id="transaction-filters" className={`gap-2 md:contents ${filtersOpen ? "grid" : "hidden"}`}>
           <FilterSelect
             icon={CalendarDays}
             value={filters.month || ALL}
@@ -183,14 +207,13 @@ export function TransactionsClient({
               ...accounts.map((a) => ({ value: a.id, label: a.name })),
             ]}
           />
+          <div className="md:hidden">{sortSelect}</div>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold leading-tight tracking-tight">{t.history}</h2>
-        <div className="shrink-0">
-          <FilterSelect icon={ArrowUpDown} value={sort} onChange={(v) => setParam("sort", v)} placeholder={t.sortOrder}
-            options={[{ value: "newest", label: t.newest }, { value: "oldest", label: t.oldest }]} />
-        </div>
+        <div className="hidden shrink-0 md:block">{sortSelect}</div>
       </div>
       {groups.length === 0 ? (
         <Card>

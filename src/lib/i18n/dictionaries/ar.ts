@@ -90,6 +90,7 @@ export const ar: Dictionary = {
     markMainAccount: "حدِّد واحدًا",
   },
   transactions: {
+    filters: "عوامل التصفية",
     edit: "تعديل",
     rowActions: "إجراءات {name}",
     confirmDelete: "هل تريد حذف هذه المعاملة؟",

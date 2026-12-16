@@ -91,6 +91,7 @@ export const en = {
     markMainAccount: "Mark one",
   },
   transactions: {
+    filters: "Filters",
     edit: "Edit",
     rowActions: "Actions for {name}",
     confirmDelete: "Delete this transaction?",
