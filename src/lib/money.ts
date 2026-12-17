@@ -1,6 +1,9 @@
 // All money is stored as integer cents. These helpers are the ONLY place we
 // divide by 100 (for display) or multiply by 100 (when parsing user input).
 
+const wholeAmount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const fractionalAmount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /**
  * Format integer cents as "1,234 MAD".
  * Currencies without minor units in everyday use (like MAD here) are shown
@@ -9,10 +12,7 @@
 export function formatCents(cents: number, currency = "MAD"): string {
   const whole = cents / 100;
   const hasFraction = cents % 100 !== 0;
-  const formatted = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(whole);
+  const formatted = (hasFraction ? fractionalAmount : wholeAmount).format(whole);
   return `${formatted} ${currency}`;
 }
 

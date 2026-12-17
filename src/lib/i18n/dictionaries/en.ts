@@ -4,6 +4,7 @@
 
 export const en = {
   common: {
+    loading: "Loading",
     hideAmounts: "Hide amounts",
     showAmounts: "Show amounts",
     amountHidden: "Amount hidden",

@@ -3,6 +3,7 @@ import type { Dictionary } from "./en";
 
 export const fr: Dictionary = {
   common: {
+    loading: "Chargement",
     hideAmounts: "Masquer les montants",
     showAmounts: "Afficher les montants",
     amountHidden: "Montant masqué",

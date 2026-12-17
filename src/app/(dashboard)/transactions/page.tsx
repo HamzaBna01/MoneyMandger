@@ -61,12 +61,13 @@ export default async function TransactionsPage({
   const [txns, accounts, categories, totals] = await Promise.all([
     prisma.transaction.findMany({
       where,
-      include: { category: true, account: true },
+      select: { id: true, accountId: true, categoryId: true, amountCents: true, type: true,
+        date: true, note: true, recurringRuleId: true, transferGroupId: true },
       orderBy: [{ date: direction }, { createdAt: direction }, { id: direction }],
       take: 500,
     }),
-    prisma.account.findMany({ where: { householdId }, orderBy: { name: "asc" } }),
-    prisma.category.findMany({ where: { householdId }, orderBy: { name: "asc" } }),
+    prisma.account.findMany({ where: { householdId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.category.findMany({ where: { householdId }, select: { id: true, name: true, kind: true, icon: true }, orderBy: { name: "asc" } }),
     prisma.transaction.groupBy({ by: ["type"], where, _sum: { amountCents: true } }),
   ]);
 
@@ -77,7 +78,7 @@ export default async function TransactionsPage({
   const legs = groupIds.length
     ? await prisma.transaction.findMany({
         where: { transferGroupId: { in: groupIds } },
-        include: { account: true },
+        select: { id: true, accountId: true, amountCents: true, transferGroupId: true },
       })
     : [];
   const legsByGroup = new Map<string, typeof legs>();
@@ -87,6 +88,7 @@ export default async function TransactionsPage({
     legsByGroup.set(l.transferGroupId!, arr);
   }
 
+  const categoryById = new Map(categories.map(c => [c.id, c]));
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
 
   // Build ordered day groups with both display rows and edit payloads.
@@ -147,7 +149,11 @@ export default async function TransactionsPage({
       });
     } else {
       current.items.push({
-        row: toRowData(t, currency, dict, locale),
+        row: toRowData({
+          ...t,
+          account: { name: accountName.get(t.accountId) ?? dict.transactions.account },
+          category: t.categoryId ? categoryById.get(t.categoryId) ?? null : null,
+        }, currency, dict, locale),
         edit: {
           id: t.id,
           type: t.type as "INCOME" | "EXPENSE",
@@ -173,7 +179,7 @@ export default async function TransactionsPage({
       income={totals.find((total) => total.type === "INCOME")?._sum.amountCents ?? 0}
       expense={totals.find((total) => total.type === "EXPENSE")?._sum.amountCents ?? 0}
       currency={currency}
-      accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
+      accounts={accounts}
       categories={categories.map((c) => ({
         id: c.id,
         name: c.name,

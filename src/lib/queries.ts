@@ -40,25 +40,12 @@ export interface CategorySpend {
  * Uncategorised expenses are excluded (no name to show).
  */
 export async function topSpendingCategories(
-  householdId: string,
-  start: Date,
-  end: Date,
+  spent: Map<string, number>,
   limit = 5
 ): Promise<CategorySpend[]> {
-  const rows = await prisma.transaction.groupBy({
-    by: ["categoryId"],
-    where: {
-      type: "EXPENSE",
-      date: { gte: start, lte: end },
-      account: { householdId },
-      categoryId: { not: null },
-    },
-    _sum: { amountCents: true },
-    orderBy: { _sum: { amountCents: "desc" } },
-    take: limit,
-  });
-
-  const ids = rows.map((r) => r.categoryId).filter((id): id is string => !!id);
+  const ids = [...spent.keys()]
+    .sort((a, b) => spent.get(b)! - spent.get(a)!)
+    .slice(0, limit);
   if (ids.length === 0) return [];
 
   const cats = await prisma.category.findMany({
@@ -67,15 +54,15 @@ export async function topSpendingCategories(
   });
   const byId = new Map(cats.map((c) => [c.id, c]));
 
-  return rows.flatMap((r) => {
-    const c = r.categoryId ? byId.get(r.categoryId) : undefined;
+  return ids.flatMap(id => {
+    const c = byId.get(id);
     if (!c) return [];
     return [
       {
         categoryId: c.id,
         name: c.name,
         icon: c.icon,
-        amountCents: r._sum.amountCents ?? 0,
+        amountCents: spent.get(id)!,
       },
     ];
   });
@@ -105,13 +92,17 @@ export async function incomeExpenseTotals(
   return { income, expense };
 }
 
-/** Sum of all account balances for the household. */
-export async function totalBalance(householdId: string): Promise<number> {
-  const res = await prisma.account.aggregate({
+/** Home shows both totals from the same account snapshot. */
+export async function accountBalances(householdId: string) {
+  const groups = await prisma.account.groupBy({
+    by: ["type"],
     where: { householdId },
     _sum: { balanceCents: true },
   });
-  return res._sum.balanceCents ?? 0;
+  return {
+    total: groups.reduce((sum, group) => sum + (group._sum.balanceCents ?? 0), 0),
+    savings: groups.find(group => group.type === "SAVINGS")?._sum.balanceCents ?? 0,
+  };
 }
 
 /** Current total across SAVINGS-type accounts (money explicitly set aside). */

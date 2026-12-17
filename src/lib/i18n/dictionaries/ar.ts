@@ -3,6 +3,7 @@ import type { Dictionary } from "./en";
 
 export const ar: Dictionary = {
   common: {
+    loading: "جارٍ التحميل",
     hideAmounts: "إخفاء المبالغ",
     showAmounts: "إظهار المبالغ",
     amountHidden: "المبلغ مخفي",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMoneyFormatter } from "@/components/money-visibility";
+import { MoneyAmount, useMoneyFormatter } from "@/components/money-visibility";
 import { useState, useSyncExternalStore } from "react";
 import { Layers, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import {
 } from "@/components/account-dialog";
 import { useDict } from "@/components/i18n-provider";
 import { fmt } from "@/lib/i18n/interpolate";
-import { CountUp } from "@/components/fx/count-up";
 
 export interface AccountView extends CardAppearance {
   id: string;
@@ -158,10 +157,9 @@ export function AccountsClient({
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
             {dict.dashboard.totalBalance}
           </p>
-          <CountUp
+          <MoneyAmount
             cents={total}
             currency={currency}
-            duration={1800}
             className={cn(
               "font-display mt-1 block text-4xl font-bold tabular-nums sm:text-5xl",
               total < 0 && "text-negative"

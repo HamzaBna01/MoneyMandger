@@ -59,6 +59,10 @@ export function MoneyValue({ children }: { children: ReactNode }) {
   return hidden ? <span><span aria-hidden>{maskedAmount}</span><span className="sr-only">{t.amountHidden}</span></span> : children;
 }
 
+export function MoneyAmount({ cents, currency, className }: { cents: number; currency: string; className?: string }) {
+  return <span className={className}><MoneyValue>{formatCents(cents, currency)}</MoneyValue></span>;
+}
+
 export function MoneyInput(props: React.ComponentProps<typeof Input>) {
   const hidden = useAmountsHidden();
   return <Input {...props} inputMode="decimal" type={hidden ? "password" : "text"} autoComplete="off" />;

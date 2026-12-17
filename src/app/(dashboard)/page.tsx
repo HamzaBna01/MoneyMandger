@@ -4,10 +4,9 @@ import { requireHousehold, canWrite } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { monthRange, previousMonthRange } from "@/lib/dates";
 import {
-  totalBalance,
+  accountBalances,
   incomeExpenseTotals,
   spentByCategory,
-  savingsBalance,
   monthlySavingsAverage,
   topSpendingCategories,
 } from "@/lib/queries";
@@ -26,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrbitGlobe } from "@/components/fx/orbit-globe";
 import { TiltCard } from "@/components/fx/tilt-card";
-import { CountUp } from "@/components/fx/count-up";
+import { MoneyAmount } from "@/components/money-visibility";
 
 /** Staggered entrance order for `.reveal` elements. */
 const stagger = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -40,19 +39,19 @@ export default async function DashboardPage() {
   const dict = await getDictionary(locale);
   const t = dict.dashboard;
 
+  const spending = spentByCategory(householdId, start, end);
   const [
-    balance,
+    balances,
     totals,
     prevTotals,
     recent,
     budgets,
     spentMap,
-    savings,
     savingsAvg,
     topCategories,
     primaryAccount,
   ] = await Promise.all([
-      totalBalance(householdId),
+      accountBalances(householdId),
       incomeExpenseTotals(householdId, start, end),
       incomeExpenseTotals(householdId, prev.start, prev.end),
       prisma.transaction.findMany({
@@ -65,10 +64,9 @@ export default async function DashboardPage() {
         where: { householdId },
         include: { category: true },
       }),
-      spentByCategory(householdId, start, end),
-      savingsBalance(householdId),
+      spending,
       monthlySavingsAverage(householdId),
-      topSpendingCategories(householdId, start, end),
+      spending.then(spent => topSpendingCategories(spent)),
       prisma.account.findFirst({
         where: { householdId, isPrimary: true },
         select: { name: true, type: true, balanceCents: true, cardDesign: true, cardNetwork: true, cardNetworkName: true },
@@ -76,7 +74,7 @@ export default async function DashboardPage() {
     ]);
 
   const savingsProjection = buildSavingsProjection({
-    currentCents: savings,
+    currentCents: balances.savings,
     monthlyAvgCents: savingsAvg,
     monthlyTargetCents: household.savingsMonthlyCents,
     goalDeadline: household.savingsGoalDeadline,
@@ -140,10 +138,9 @@ export default async function DashboardPage() {
               <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
                 {t.totalBalance}
               </p>
-              <CountUp
-                cents={balance}
+              <MoneyAmount
+                cents={balances.total}
                 currency={currency}
-                duration={2000}
                 className="font-display mt-1 block text-4xl font-bold tabular-nums sm:text-5xl lg:text-6xl"
               />
             </div>
@@ -169,7 +166,7 @@ export default async function DashboardPage() {
           <TiltCard className="h-full">
             <MetricCard
               label={t.incomeThisMonth}
-              value={<CountUp cents={totals.income} currency={currency} delay={400} />}
+              value={<MoneyAmount cents={totals.income} currency={currency} />}
               icon={TrendingUp}
               tone="positive"
               delta={incomeDelta}
@@ -180,7 +177,7 @@ export default async function DashboardPage() {
           <TiltCard className="h-full">
             <MetricCard
               label={t.spentThisMonth}
-              value={<CountUp cents={totals.expense} currency={currency} delay={500} />}
+              value={<MoneyAmount cents={totals.expense} currency={currency} />}
               icon={TrendingDown}
               tone="negative"
               delta={spentDelta}

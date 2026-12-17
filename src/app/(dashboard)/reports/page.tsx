@@ -48,10 +48,9 @@ export default async function ReportsPage({
     format(subMonths(selDate, 5 - i), "yyyy-MM")
   );
 
-  const [categories, spentMap, monthTotals, barTotals] = await Promise.all([
-    prisma.category.findMany({ where: { householdId } }),
+  const [categories, spentMap, barTotals] = await Promise.all([
+    prisma.category.findMany({ where: { householdId }, select: { id: true, name: true } }),
     spentByCategory(householdId, start, end),
-    incomeExpenseTotals(householdId, start, end),
     Promise.all(
       barKeys.map(async (k) => {
         const r = monthRange(k);
@@ -79,6 +78,7 @@ export default async function ReportsPage({
     expense: bt.expense,
   }));
 
+  const monthTotals = barTotals[barTotals.length - 1];
   const net = monthTotals.income - monthTotals.expense;
 
   const monthOptions = recentMonthKeys(12)

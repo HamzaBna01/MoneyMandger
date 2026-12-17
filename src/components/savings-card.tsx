@@ -1,6 +1,6 @@
 "use client";
 
-import { useMoneyFormatter } from "@/components/money-visibility";
+import { MoneyAmount, useMoneyFormatter } from "@/components/money-visibility";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Coins, Target, ArrowRight, AlertTriangle } from "lucide-react";
@@ -13,7 +13,6 @@ import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { fmt } from "@/lib/i18n/interpolate";
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { cn } from "@/lib/utils";
-import { CountUp } from "@/components/fx/count-up";
 
 export function SavingsCard({
   projection,
@@ -58,10 +57,9 @@ export function SavingsCard({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-sm text-muted-foreground">{t.inSavings}</p>
-            <CountUp
+            <MoneyAmount
               cents={currentCents}
               currency={currency}
-              delay={700}
               className="font-display block text-3xl font-bold tabular-nums"
             />
           </div>

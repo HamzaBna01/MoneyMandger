@@ -52,40 +52,53 @@ export async function materializeDueRules(
 
   let created = 0;
 
+  let rulesProcessed = 0;
   for (const rule of rules) {
-    await prisma.$transaction(async (tx) => {
-      let next = rule.nextRun;
-      let guard = 0; // never loop forever on a misconfigured rule
-      while (next <= now && guard < 500) {
-        await tx.transaction.create({
-          data: {
-            accountId: rule.accountId,
-            categoryId: rule.categoryId,
-            enteredById: await ownerId(tx, rule.householdId),
-            recurringRuleId: rule.id,
-            amountCents: rule.amountCents,
-            type: rule.type,
-            date: next,
-            note: rule.note,
-            source: "MANUAL",
-          },
-        });
-        await tx.account.update({
-          where: { id: rule.accountId },
-          data: { balanceCents: { increment: balanceDelta(rule.type, rule.amountCents) } },
-        });
-        created++;
-        next = advance(next, rule.cadence);
-        guard++;
-      }
-      await tx.recurringRule.update({
-        where: { id: rule.id },
+    const dates: Date[] = [];
+    let next = rule.nextRun;
+    while (next <= now && dates.length < 500) {
+      dates.push(next);
+      next = advance(next, rule.cadence);
+    }
+
+    const applied = await prisma.$transaction(async (tx) => {
+      // Claim this run before posting. A concurrent visit or cron run may
+      // already have advanced the rule since we read it.
+      const claim = await tx.recurringRule.updateMany({
+        where: { id: rule.id, nextRun: rule.nextRun, cadence: rule.cadence,
+          amountCents: rule.amountCents, type: rule.type, accountId: rule.accountId,
+          categoryId: rule.categoryId, note: rule.note },
         data: { nextRun: next },
       });
+      if (!claim.count) return false;
+
+      const enteredById = await ownerId(tx, rule.householdId);
+      await tx.transaction.createMany({
+        data: dates.map(date => ({
+          accountId: rule.accountId,
+          categoryId: rule.categoryId,
+          enteredById,
+          recurringRuleId: rule.id,
+          amountCents: rule.amountCents,
+          type: rule.type,
+          date,
+          note: rule.note,
+          source: "MANUAL",
+        })),
+      });
+      await tx.account.update({
+        where: { id: rule.accountId },
+        data: { balanceCents: { increment: dates.length * balanceDelta(rule.type, rule.amountCents) } },
+      });
+      return true;
     });
+    if (applied) {
+      created += dates.length;
+      rulesProcessed++;
+    }
   }
 
-  return { created, rulesProcessed: rules.length };
+  return { created, rulesProcessed };
 }
 
 // Recurring transactions are attributed to the household owner.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,10 +9,12 @@ import { cn } from "@/lib/utils";
  * star. Only drawn in dark mode; pauses when the tab is hidden.
  */
 export function Starfield({ className }: { className?: string }) {
+  const { resolvedTheme } = useTheme();
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
+    if (resolvedTheme !== "dark") return;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
@@ -49,7 +52,6 @@ export function Starfield({ className }: { className?: string }) {
     function draw(now: number) {
       if (!ctx) return;
       ctx.clearRect(0, 0, w, h);
-      if (!document.documentElement.classList.contains("dark")) return;
       const t = now / 1000;
       pointer.sx += (pointer.x - pointer.sx) * 0.04;
       pointer.sy += (pointer.y - pointer.sy) * 0.04;
@@ -119,11 +121,12 @@ export function Starfield({ className }: { className?: string }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      ctx.clearRect(0, 0, w, h);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("pointermove", onMove);
     };
-  }, []);
+  }, [resolvedTheme]);
 
   return (
     <canvas

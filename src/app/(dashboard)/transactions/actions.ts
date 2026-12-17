@@ -85,27 +85,12 @@ async function createInternal(
     await assertSufficientBalance(tx, data.accountId, amountCents);
     const group = randomUUID();
     // Source leg (negative), destination leg (positive).
-    await tx.transaction.create({
-      data: {
-        accountId: data.accountId,
-        enteredById,
-        amountCents: -amountCents,
-        type: "TRANSFER",
-        date,
-        note,
-        transferGroupId: group,
-      },
-    });
-    await tx.transaction.create({
-      data: {
-        accountId: data.toAccountId!,
-        enteredById,
-        amountCents: amountCents,
-        type: "TRANSFER",
-        date,
-        note,
-        transferGroupId: group,
-      },
+    const shared = { enteredById, type: data.type, date, note, transferGroupId: group };
+    await tx.transaction.createMany({
+      data: [
+        { ...shared, accountId: data.accountId, amountCents: -amountCents },
+        { ...shared, accountId: data.toAccountId!, amountCents },
+      ],
     });
     await tx.account.update({
       where: { id: data.accountId },
