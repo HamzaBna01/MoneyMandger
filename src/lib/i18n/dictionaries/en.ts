@@ -95,6 +95,7 @@ export const en = {
     markMainAccount: "Mark one",
   },
   transactions: {
+    loadMore: "Load more transactions",
     filters: "Filters",
     edit: "Edit",
     rowActions: "Actions for {name}",

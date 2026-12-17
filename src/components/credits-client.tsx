@@ -10,7 +10,7 @@ import { CreditDialog, type CreditInitial } from "@/components/credit-dialog";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { deleteCredit, addPayment } from "@/app/(dashboard)/credits/actions";
-import type { Dictionary } from "@/lib/i18n/dictionaries/en";
+import { useDict } from "@/components/i18n-provider";
 
 export interface CreditView {
   id: string;
@@ -24,26 +24,18 @@ export interface CreditView {
   currency: string;
   dueDate?: string;
   dueLabel?: string;
-  payments: { id: string; amountCents: number; note?: string; paidAt: Date }[];
   edit: CreditInitial;
   summary: string;
 }
 
-export function CreditsClient({
-  credits,
-  currency,
-  dict,
-}: {
-  credits: CreditView[];
-  currency: string;
-  dict: Dictionary;
-}) {
+export function CreditsClient({ credits }: { credits: CreditView[] }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<CreditInitial | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [paymentFor, setPaymentFor] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const dict = useDict();
   const t = dict.credits;
 
   const overdueCount = useMemo(() => credits.filter((c) => c.status === "OVERDUE").length, [credits]);

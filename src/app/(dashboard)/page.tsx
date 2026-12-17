@@ -4,8 +4,7 @@ import { requireHousehold, canWrite } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { monthRange, previousMonthRange } from "@/lib/dates";
 import {
-  accountBalances,
-  incomeExpenseTotals,
+  monthlyTotals,
   spentByCategory,
   monthlySavingsAverage,
   topSpendingCategories,
@@ -33,45 +32,48 @@ const stagger = (i: number) => ({ "--i": i }) as React.CSSProperties;
 export default async function DashboardPage() {
   const { householdId, household, userName, role } = await requireHousehold();
   const currency = household.baseCurrency;
-  const { start, end } = monthRange();
-  const prev = previousMonthRange();
+  const { start, end, key } = monthRange();
+  const prev = previousMonthRange(key);
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   const t = dict.dashboard;
 
-  const spending = spentByCategory(householdId, start, end);
-  const [
-    balances,
-    totals,
-    prevTotals,
-    recent,
-    budgets,
-    spentMap,
-    savingsAvg,
-    topCategories,
-    primaryAccount,
-  ] = await Promise.all([
-      accountBalances(householdId),
-      incomeExpenseTotals(householdId, start, end),
-      incomeExpenseTotals(householdId, prev.start, prev.end),
+  // Share the same account and category lookups across all dashboard widgets.
+  const [accounts, categories, [prevTotals, totals], recent, budgets, spentMap, savingsAvg] =
+    await Promise.all([
+      prisma.account.findMany({
+        where: { householdId },
+        select: { id: true, name: true, type: true, isPrimary: true, balanceCents: true,
+          cardDesign: true, cardNetwork: true, cardNetworkName: true },
+      }),
+      prisma.category.findMany({
+        where: { householdId },
+        select: { id: true, name: true, icon: true },
+      }),
+      monthlyTotals(householdId, [prev.start, start]),
       prisma.transaction.findMany({
         where: { account: { householdId } },
         orderBy: [{ date: "desc" }, { createdAt: "desc" }],
         take: 6,
-        include: { category: true, account: true },
+        select: { id: true, accountId: true, categoryId: true, amountCents: true,
+          type: true, date: true, note: true, recurringRuleId: true },
       }),
       prisma.budget.findMany({
         where: { householdId },
-        include: { category: true },
+        select: { id: true, categoryId: true, limitCents: true },
       }),
-      spending,
+      spentByCategory(householdId, start, end),
       monthlySavingsAverage(householdId),
-      spending.then(spent => topSpendingCategories(spent)),
-      prisma.account.findFirst({
-        where: { householdId, isPrimary: true },
-        select: { name: true, type: true, balanceCents: true, cardDesign: true, cardNetwork: true, cardNetworkName: true },
-      }),
     ]);
+  const accountById = new Map(accounts.map(a => [a.id, a]));
+  const categoryById = new Map(categories.map(c => [c.id, c]));
+  const topCategories = topSpendingCategories(spentMap, categoryById);
+  const primaryAccount = accounts.find(a => a.isPrimary) ?? null;
+  const balances = { total: 0, savings: 0 };
+  for (const account of accounts) {
+    balances.total += account.balanceCents;
+    if (account.type === "SAVINGS") balances.savings += account.balanceCents;
+  }
 
   const savingsProjection = buildSavingsProjection({
     currentCents: balances.savings,
@@ -227,7 +229,11 @@ export default async function DashboardPage() {
               <div className="-mx-2">
                 {recent.map((tx, i) => (
                   <div key={tx.id} className="reveal" style={stagger(6 + i)}>
-                    <TransactionRow tx={toRowData(tx, currency, dict, locale)} />
+                    <TransactionRow tx={toRowData({
+                      ...tx,
+                      account: accountById.get(tx.accountId) ?? { name: dict.transactions.account },
+                      category: tx.categoryId ? categoryById.get(tx.categoryId) ?? null : null,
+                    }, currency, dict, locale)} />
                   </div>
                 ))}
               </div>
@@ -264,8 +270,8 @@ export default async function DashboardPage() {
                     key={b.id}
                     data={{
                       categoryId: b.categoryId,
-                      name: b.category.name,
-                      iconKey: b.category.icon,
+                      name: categoryById.get(b.categoryId)?.name ?? dict.reports.other,
+                      iconKey: categoryById.get(b.categoryId)?.icon ?? "circle",
                       spentCents: spentMap.get(b.categoryId) ?? 0,
                       limitCents: b.limitCents,
                       currency,

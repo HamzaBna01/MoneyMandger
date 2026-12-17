@@ -18,16 +18,18 @@ export default async function RecurringPage() {
   const [rules, accounts, categories] = await Promise.all([
     prisma.recurringRule.findMany({
       where: { householdId },
-      include: { category: true, account: true },
       orderBy: { nextRun: "asc" },
     }),
-    prisma.account.findMany({ where: { householdId }, orderBy: { name: "asc" } }),
-    prisma.category.findMany({ where: { householdId }, orderBy: { name: "asc" } }),
+    prisma.account.findMany({ where: { householdId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.category.findMany({ where: { householdId }, select: { id: true, name: true, kind: true, icon: true }, orderBy: { name: "asc" } }),
   ]);
 
+  const accountNames = new Map(accounts.map(a => [a.id, a.name]));
+  const categoryById = new Map(categories.map(c => [c.id, c]));
   const now = new Date();
 
   const views: RecurringView[] = rules.map((r) => {
+    const category = categoryById.get(r.categoryId);
     const nextRunKey = format(r.nextRun, "yyyy-MM-dd");
     const cadenceLabel = dict.recurring.cadence[r.cadence];
     const nextLabel = fmt(dict.recurring.next, {
@@ -35,9 +37,9 @@ export default async function RecurringPage() {
     });
     return {
       id: r.id,
-      iconKey: r.category.icon,
-      title: tCategory(dict, r.category.name),
-      subtitle: `${cadenceLabel}  ·  ${nextLabel}  ·  ${r.account.name}`,
+      iconKey: category?.icon ?? "circle",
+      title: category ? tCategory(dict, category.name) : dict.reports.other,
+      subtitle: `${cadenceLabel}  ·  ${nextLabel}  ·  ${accountNames.get(r.accountId) ?? dict.transactions.account}`,
       amountCents: r.amountCents,
       type: r.type as "INCOME" | "EXPENSE",
       currency,
@@ -58,7 +60,7 @@ export default async function RecurringPage() {
   return (
     <RecurringClient
       rules={views}
-      accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
+      accounts={accounts}
       categories={categories.map((c) => ({
         id: c.id,
         name: c.name,

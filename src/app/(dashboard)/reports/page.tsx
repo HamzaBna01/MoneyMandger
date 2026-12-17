@@ -9,7 +9,7 @@ import {
   currentMonthKey,
   recentMonthKeys,
 } from "@/lib/dates";
-import { incomeExpenseTotals, spentByCategory } from "@/lib/queries";
+import { monthlyTotals, spentByCategory } from "@/lib/queries";
 import { formatCents } from "@/lib/money";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary, tCategory } from "@/lib/i18n/get-dictionary";
@@ -51,13 +51,7 @@ export default async function ReportsPage({
   const [categories, spentMap, barTotals] = await Promise.all([
     prisma.category.findMany({ where: { householdId }, select: { id: true, name: true } }),
     spentByCategory(householdId, start, end),
-    Promise.all(
-      barKeys.map(async (k) => {
-        const r = monthRange(k);
-        const t = await incomeExpenseTotals(householdId, r.start, r.end);
-        return { key: k, ...t };
-      })
-    ),
+    monthlyTotals(householdId, barKeys.map(key => monthRange(key).start)),
   ]);
 
   const nameById = new Map(categories.map((c) => [c.id, c.name]));
@@ -70,8 +64,8 @@ export default async function ReportsPage({
     .filter((s) => s.value > 0)
     .sort((a, b) => b.value - a.value);
 
-  const bars: MonthBar[] = barTotals.map((bt) => ({
-    month: format(parse(bt.key + "-01", "yyyy-MM-dd", new Date()), "MMM", {
+  const bars: MonthBar[] = barTotals.map((bt, i) => ({
+    month: format(parse(barKeys[i] + "-01", "yyyy-MM-dd", new Date()), "MMM", {
       locale: df,
     }),
     income: bt.income,

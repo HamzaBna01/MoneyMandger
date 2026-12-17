@@ -37,6 +37,7 @@ const ALL = "all";
 
 export function TransactionsClient({
   groups,
+  nextPage,
   sort,
   income,
   expense,
@@ -48,6 +49,7 @@ export function TransactionsClient({
   autoNew,
 }: {
   groups: TxGroup[];
+  nextPage: number | null;
   sort: "newest" | "oldest";
   income: number;
   expense: number;
@@ -60,7 +62,7 @@ export function TransactionsClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
   const dict = useDict();
   const t = dict.transactions;
 
@@ -92,6 +94,7 @@ export function TransactionsClient({
     const params = new URLSearchParams(searchParams.toString());
     if (!value || value === ALL) params.delete(key);
     else params.set(key, value);
+    if (key !== "page" && key !== "new") params.delete("page");
     params.delete("new");
     startTransition(() => router.replace(`/transactions?${params.toString()}`, { scroll: false }));
   }
@@ -255,6 +258,12 @@ export function TransactionsClient({
               </div>
             </section>
           ))}
+          {nextPage && (
+            <Button variant="outline" className="w-full" disabled={pending}
+              onClick={() => setParam("page", String(nextPage))}>
+              {pending ? dict.common.loading : t.loadMore}
+            </Button>
+          )}
         </div>
       )}
 

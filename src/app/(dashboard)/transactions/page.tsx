@@ -58,34 +58,42 @@ export default async function TransactionsPage({
     where.date = { gte: start, lte: end };
   }
 
-  const [txns, accounts, categories, totals] = await Promise.all([
+  const pageSize = 50;
+  const page = typeof sp.page === "string" ? Number(sp.page) : 1;
+  const limit = Number.isInteger(page) && page > 0 ? Math.min(page, 10) * pageSize : pageSize;
+  const [results, accounts, categories, totals] = await Promise.all([
     prisma.transaction.findMany({
       where,
       select: { id: true, accountId: true, categoryId: true, amountCents: true, type: true,
         date: true, note: true, recurringRuleId: true, transferGroupId: true },
       orderBy: [{ date: direction }, { createdAt: direction }, { id: direction }],
-      take: 500,
+      take: limit + 1,
     }),
     prisma.account.findMany({ where: { householdId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.category.findMany({ where: { householdId }, select: { id: true, name: true, kind: true, icon: true }, orderBy: { name: "asc" } }),
     prisma.transaction.groupBy({ by: ["type"], where, _sum: { amountCents: true } }),
   ]);
 
-  // Resolve transfer pairs (fetch all legs of any group present in the results).
-  const groupIds = [
-    ...new Set(txns.map((t) => t.transferGroupId).filter(Boolean) as string[]),
-  ];
-  const legs = groupIds.length
-    ? await prisma.transaction.findMany({
-        where: { transferGroupId: { in: groupIds } },
-        select: { id: true, accountId: true, amountCents: true, transferGroupId: true },
-      })
-    : [];
-  const legsByGroup = new Map<string, typeof legs>();
-  for (const l of legs) {
-    const arr = legsByGroup.get(l.transferGroupId!) ?? [];
-    arr.push(l);
-    legsByGroup.set(l.transferGroupId!, arr);
+  const txns = results.slice(0, limit);
+  // Only filters and page boundaries normally separate the two transfer legs.
+  type Leg = Pick<(typeof txns)[number], "id" | "accountId" | "amountCents">;
+  const legsByGroup = new Map<string, Leg[]>();
+  for (const tx of txns) {
+    if (!tx.transferGroupId) continue;
+    const pair = legsByGroup.get(tx.transferGroupId) ?? [];
+    pair.push(tx);
+    legsByGroup.set(tx.transferGroupId, pair);
+  }
+  const missing = [...legsByGroup].filter(([, pair]) => pair.length === 1).map(([id]) => id);
+  if (missing.length) {
+    const legs = await prisma.transaction.findMany({
+      where: { account: { householdId }, transferGroupId: { in: missing } },
+      select: { id: true, accountId: true, amountCents: true, transferGroupId: true },
+    });
+    for (const leg of legs) {
+      const pair = legsByGroup.get(leg.transferGroupId!);
+      if (pair && pair[0].id !== leg.id) pair.push(leg);
+    }
   }
 
   const categoryById = new Map(categories.map(c => [c.id, c]));
@@ -175,6 +183,7 @@ export default async function TransactionsPage({
     <TransactionsClient
       key={autoNew ? "add" : "list"}
       groups={groups}
+      nextPage={results.length > limit && limit < 500 ? limit / pageSize + 1 : null}
       sort={sort}
       income={totals.find((total) => total.type === "INCOME")?._sum.amountCents ?? 0}
       expense={totals.find((total) => total.type === "EXPENSE")?._sum.amountCents ?? 0}

@@ -10,11 +10,12 @@ export default async function SettingsPage() {
   const [memberships, invites] = await Promise.all([
     prisma.membership.findMany({
       where: { householdId },
-      include: { user: true },
+      include: { user: { select: { name: true, email: true } } },
       orderBy: { role: "asc" },
     }),
     prisma.invite.findMany({
       where: { householdId },
+      select: { id: true, email: true, role: true },
       orderBy: { createdAt: "desc" },
     }),
   ]);

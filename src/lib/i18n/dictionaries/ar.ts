@@ -94,6 +94,7 @@ export const ar: Dictionary = {
     markMainAccount: "حدِّد واحدًا",
   },
   transactions: {
+    loadMore: "عرض المزيد من المعاملات",
     filters: "عوامل التصفية",
     edit: "تعديل",
     rowActions: "إجراءات {name}",

@@ -255,6 +255,7 @@ model Transaction {
   recurringRule RecurringRule? @relation(fields: [recurringRuleId], references: [id], onDelete: SetNull)
 
   @@index([accountId])
+  @@index([accountId, date, createdAt, id])
   @@index([categoryId])
   @@index([date])
   @@index([transferGroupId])
@@ -291,6 +292,7 @@ model RecurringRule {
   account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
+  @@index([householdId, nextRun])
   @@index([householdId])
 }
 

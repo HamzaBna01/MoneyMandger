@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import {
   startOfMonth,
   subMonths,
@@ -39,21 +40,14 @@ export interface CategorySpend {
  * The household's biggest EXPENSE categories in a date range, largest first.
  * Uncategorised expenses are excluded (no name to show).
  */
-export async function topSpendingCategories(
+export function topSpendingCategories(
   spent: Map<string, number>,
+  byId: Map<string, { id: string; name: string; icon: string }>,
   limit = 5
-): Promise<CategorySpend[]> {
+): CategorySpend[] {
   const ids = [...spent.keys()]
     .sort((a, b) => spent.get(b)! - spent.get(a)!)
     .slice(0, limit);
-  if (ids.length === 0) return [];
-
-  const cats = await prisma.category.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, name: true, icon: true },
-  });
-  const byId = new Map(cats.map((c) => [c.id, c]));
-
   return ids.flatMap(id => {
     const c = byId.get(id);
     if (!c) return [];
@@ -68,41 +62,28 @@ export async function topSpendingCategories(
   });
 }
 
-/** Total INCOME and EXPENSE within a range for the household. */
-export async function incomeExpenseTotals(
-  householdId: string,
-  start: Date,
-  end: Date
-): Promise<{ income: number; expense: number }> {
-  const rows = await prisma.transaction.groupBy({
-    by: ["type"],
-    where: {
-      type: { in: ["INCOME", "EXPENSE"] },
-      date: { gte: start, lte: end },
-      account: { householdId },
-    },
-    _sum: { amountCents: true },
-  });
-  let income = 0;
-  let expense = 0;
-  for (const r of rows) {
-    if (r.type === "INCOME") income = r._sum.amountCents ?? 0;
-    if (r.type === "EXPENSE") expense = r._sum.amountCents ?? 0;
+/** Aggregate consecutive months in one scan using the app's local month boundaries. */
+export async function monthlyTotals(householdId: string, starts: Date[]) {
+  if (!starts.length) return [];
+  const mysql = process.env.DATABASE_URL?.startsWith("mysql://");
+  const source = mysql
+    ? Prisma.sql`FROM \`Transaction\` t JOIN Account a ON a.id = t.accountId WHERE a.householdId = ${householdId}`
+    : Prisma.sql`FROM "Transaction" t JOIN "Account" a ON a.id = t."accountId" WHERE a."householdId" = ${householdId}`;
+  const type = mysql ? Prisma.sql`t.type` : Prisma.sql`t.type::text`;
+  const amount = mysql ? Prisma.sql`t.amountCents` : Prisma.sql`t."amountCents"`;
+  const end = addMonths(starts[starts.length - 1], 1);
+  const buckets = starts.map((_, i) => Prisma.sql`WHEN t.date < ${starts[i + 1] ?? end} THEN ${i}`);
+  const rows = await prisma.$queryRaw<{ bucket: bigint; type: string; total: bigint | Prisma.Decimal }[]>`
+    SELECT CASE ${Prisma.join(buckets, " ")} END AS bucket, ${type} AS type, SUM(${amount}) AS total
+    ${source} AND t.type IN ('INCOME', 'EXPENSE')
+      AND t.date >= ${starts[0]} AND t.date < ${end}
+    GROUP BY 1, 2
+  `;
+  const totals = starts.map(() => ({ income: 0, expense: 0 }));
+  for (const row of rows) {
+    totals[Number(row.bucket)][row.type === "INCOME" ? "income" : "expense"] = Number(row.total);
   }
-  return { income, expense };
-}
-
-/** Home shows both totals from the same account snapshot. */
-export async function accountBalances(householdId: string) {
-  const groups = await prisma.account.groupBy({
-    by: ["type"],
-    where: { householdId },
-    _sum: { balanceCents: true },
-  });
-  return {
-    total: groups.reduce((sum, group) => sum + (group._sum.balanceCents ?? 0), 0),
-    savings: groups.find(group => group.type === "SAVINGS")?._sum.balanceCents ?? 0,
-  };
+  return totals;
 }
 
 /** Current total across SAVINGS-type accounts (money explicitly set aside). */
@@ -137,11 +118,18 @@ export async function monthlySavingsAverage(
   const savingsAccount = { householdId, type: "SAVINGS" as const };
 
   // Net change, split by type so transfer/income/expense signs are correct.
-  const rows = await prisma.transaction.groupBy({
-    by: ["type"],
-    where: { account: savingsAccount, date: { gte: windowStart, lt: windowEnd } },
-    _sum: { amountCents: true },
-  });
+  const [rows, first] = await Promise.all([
+    prisma.transaction.groupBy({
+      by: ["type"],
+      where: { account: savingsAccount, date: { gte: windowStart, lt: windowEnd } },
+      _sum: { amountCents: true },
+    }),
+    prisma.transaction.findFirst({
+      where: { account: savingsAccount, date: { lt: windowEnd } },
+      orderBy: { date: "asc" },
+      select: { date: true },
+    }),
+  ]);
   let net = 0;
   for (const r of rows) {
     const sum = r._sum.amountCents ?? 0;
@@ -152,11 +140,6 @@ export async function monthlySavingsAverage(
 
   // Graceful fallback for short history: divide by months actually elapsed,
   // counting the current month (+1) so a first-month saver divides by 1.
-  const first = await prisma.transaction.findFirst({
-    where: { account: savingsAccount, date: { lt: windowEnd } },
-    orderBy: { date: "asc" },
-    select: { date: true },
-  });
   if (!first) return 0;
   const elapsed = Math.min(
     months,

@@ -4,19 +4,17 @@ import { prisma } from "@/lib/prisma";
 import { centsToInput, formatCents } from "@/lib/money";
 import { getLocale } from "@/lib/i18n/server";
 import { dateLocale } from "@/lib/i18n/date-locale";
-import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { describeCreditStatus } from "@/lib/credits";
 import { CreditsClient, type CreditView } from "@/components/credits-client";
 
 export default async function CreditsPage() {
-  const { householdId, household } = await requireHousehold();
+  const { householdId } = await requireHousehold();
   const locale = await getLocale();
-  const dict = await getDictionary(locale);
   const df = dateLocale(locale);
 
   const credits = await prisma.credit.findMany({
     where: { householdId },
-    include: { contact: true, payments: true },
+    include: { contact: { select: { name: true } } },
     orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }],
   });
 
@@ -40,12 +38,6 @@ export default async function CreditsPage() {
       currency: credit.currency,
       dueDate: credit.dueDate ? format(credit.dueDate, "yyyy-MM-dd") : undefined,
       dueLabel: credit.dueDate ? format(credit.dueDate, "d MMM yyyy", { locale: df }) : undefined,
-      payments: credit.payments.map((payment) => ({
-        id: payment.id,
-        amountCents: payment.amountCents,
-        note: payment.note ?? undefined,
-        paidAt: payment.paidAt,
-      })),
       edit: {
         id: credit.id,
         contactName: credit.contact.name,
@@ -58,11 +50,5 @@ export default async function CreditsPage() {
     };
   });
 
-  return (
-    <CreditsClient
-      credits={views}
-      currency={household.baseCurrency}
-      dict={dict}
-    />
-  );
+  return <CreditsClient credits={views} />;
 }
