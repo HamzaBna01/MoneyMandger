@@ -1,4 +1,6 @@
 import {
+  addDays,
+  startOfISOWeek,
   startOfMonth,
   endOfMonth,
   subMonths,
@@ -21,6 +23,28 @@ export function monthRange(key?: string): { start: Date; end: Date; key: string 
     end: endOfMonth(valid),
     key: format(valid, "yyyy-MM"),
   };
+}
+
+/** Reports and transaction drill-downs share one period key. Weeks start on Monday. */
+export function reportRange(value: string | undefined, locale: DateFnsLocale) {
+  const match = /^(week|day)-(\d{4}-\d{2}-\d{2})$/.exec(value ?? "");
+  if (match) {
+    const date = parse(match[2], "yyyy-MM-dd", new Date());
+    if (!isNaN(date.getTime())) {
+      const weekly = match[1] === "week";
+      const start = weekly ? startOfISOWeek(date) : date;
+      const end = new Date(addDays(start, weekly ? 7 : 1).getTime() - 1);
+      const label = format(end, "d MMM yyyy", { locale });
+      return {
+        start, end,
+        key: match[1] + "-" + format(start, "yyyy-MM-dd"),
+        label: weekly ? format(start, "d MMM", { locale }) + " – " + label : label,
+        cadence: weekly ? "WEEKLY" as const : "DAILY" as const,
+      };
+    }
+  }
+  const range = monthRange(value);
+  return { ...range, cadence: "MONTHLY" as const, label: monthLabel(range.key, locale) };
 }
 
 /** Start/end Dates for the month before `key` (or before the current month). */

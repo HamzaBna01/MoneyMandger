@@ -62,8 +62,13 @@ export function topSpendingCategories(
   });
 }
 
-/** Aggregate consecutive months in one scan using the app's local month boundaries. */
-export async function monthlyTotals(householdId: string, starts: Date[]) {
+export function monthlyTotals(householdId: string, starts: Date[]) {
+  if (!starts.length) return Promise.resolve([]);
+  return periodTotals(householdId, starts, addMonths(starts[starts.length - 1], 1));
+}
+
+/** Aggregate consecutive periods in one scan. The last boundary is exclusive. */
+export async function periodTotals(householdId: string, starts: Date[], end: Date) {
   if (!starts.length) return [];
   const mysql = process.env.DATABASE_URL?.startsWith("mysql://");
   const source = mysql
@@ -71,7 +76,6 @@ export async function monthlyTotals(householdId: string, starts: Date[]) {
     : Prisma.sql`FROM "Transaction" t JOIN "Account" a ON a.id = t."accountId" WHERE a."householdId" = ${householdId}`;
   const type = mysql ? Prisma.sql`t.type` : Prisma.sql`t.type::text`;
   const amount = mysql ? Prisma.sql`t.amountCents` : Prisma.sql`t."amountCents"`;
-  const end = addMonths(starts[starts.length - 1], 1);
   const buckets = starts.map((_, i) => Prisma.sql`WHEN t.date < ${starts[i + 1] ?? end} THEN ${i}`);
   const rows = await prisma.$queryRaw<{ bucket: bigint; type: string; total: bigint | Prisma.Decimal }[]>`
     SELECT CASE ${Prisma.join(buckets, " ")} END AS bucket, ${type} AS type, SUM(${amount}) AS total

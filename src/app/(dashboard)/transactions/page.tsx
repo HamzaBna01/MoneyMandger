@@ -2,7 +2,7 @@ import { format, isToday, isYesterday } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
 import { requireHousehold } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { monthRange, recentMonthKeys, monthLabel } from "@/lib/dates";
+import { reportRange, recentMonthKeys, monthLabel } from "@/lib/dates";
 import { centsToInput } from "@/lib/money";
 import { toRowData } from "@/lib/tx-display";
 import { getLocale } from "@/lib/i18n/server";
@@ -54,7 +54,7 @@ export default async function TransactionsPage({
       : { contains: q, mode: "insensitive" };
   }
   if (month) {
-    const { start, end } = monthRange(month);
+    const { start, end } = reportRange(month, df);
     where.date = { gte: start, lte: end };
   }
 
@@ -178,6 +178,10 @@ export default async function TransactionsPage({
   const months = recentMonthKeys(12)
     .map((k) => ({ value: k, label: monthLabel(k, df) }))
     .reverse();
+
+  if (month && !months.some(option => option.value === month)) {
+    months.unshift({ value: month, label: reportRange(month, df).label });
+  }
 
   return (
     <TransactionsClient
