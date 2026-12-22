@@ -13,7 +13,7 @@ export default auth((req) => {
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
   // Logged-in users shouldn't sit on auth pages.
-  if (isLoggedIn && isPublic) {
+  if (isLoggedIn && isPublic && !req.nextUrl.searchParams.has("expired")) {
     return NextResponse.redirect(new URL("/", req.nextUrl));
   }
 

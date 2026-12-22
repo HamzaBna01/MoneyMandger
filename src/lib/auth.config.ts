@@ -6,6 +6,7 @@ import type { NextAuthConfig } from "next-auth";
 export const authConfig = {
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   session: { strategy: "jwt" },
   trustHost: true,
@@ -15,6 +16,7 @@ export const authConfig = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id as string;
+        token.authVersion = user.authVersion ?? 0;
         token.householdId = (user.householdId ?? "") as string;
         token.role = (user.role ?? "") as string;
       }
@@ -23,6 +25,7 @@ export const authConfig = {
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        session.user.authVersion = typeof token.authVersion === "number" ? token.authVersion : 0;
         session.user.householdId = token.householdId as string;
         session.user.role = token.role as string;
       }

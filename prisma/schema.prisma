@@ -89,6 +89,8 @@ model User {
   email        String   @unique
   name         String
   passwordHash String?
+  googleSub    String?  @unique
+  authVersion  Int      @default(0)
   locale       String   @default("en")
   createdAt    DateTime @default(now())
 
@@ -113,12 +115,12 @@ model AuthEvent {
   @@index([createdAt])
 }
 
-// One-time tokens for the forgot-password flow. The raw token is never stored —
-// only a SHA-256 hash — and each row expires or is marked used after a reset.
+// A code digest is exchanged for a single-use password reset grant.
 model PasswordResetToken {
   id        String    @id @default(cuid())
   userId    String
   tokenHash String    @unique
+  attempts  Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())

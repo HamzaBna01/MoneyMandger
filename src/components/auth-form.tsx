@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/logo";
 import { PhysicalCard } from "@/components/physical-card";
 import { useDict } from "@/components/i18n-provider";
+import { GoogleButton } from "./google-button";
+import { googleSignInAction } from "@/app/(auth)/actions";
 import type { AuthFormState } from "@/app/(auth)/actions";
 
 type Action = (prev: AuthFormState, formData: FormData) => Promise<AuthFormState>;
@@ -36,7 +38,13 @@ function BrandPanel() {
   );
 }
 
-export function AuthForm({ mode, action }: { mode: "login" | "signup"; action: Action }) {
+export function AuthForm({ mode, action, googleEnabled, googleError, resetSuccess }: {
+  mode: "login" | "signup";
+  action: Action;
+  googleEnabled: boolean;
+  googleError?: "link" | "error";
+  resetSuccess?: boolean;
+}) {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(action, {});
   const [visible, setVisible] = useState(false);
   const t = useDict().auth;
@@ -55,6 +63,21 @@ export function AuthForm({ mode, action }: { mode: "login" | "signup"; action: A
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {signup ? t.signupSubtitle : t.loginSubtitle}
           </p>
+
+          {resetSuccess && <p role="status" className="mt-4 rounded-xl bg-primary/10 p-3 text-sm text-primary">{t.resetSuccess}</p>}
+          {googleError && (
+            <p role="alert" className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+              {googleError === "link" ? t.linkRequired : t.googleError}
+            </p>
+          )}
+          {googleEnabled && (
+            <form action={googleSignInAction} className="mt-6">
+              <GoogleButton label={t.googleContinue} />
+              <div className="mt-5 flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />{t.orEmail}<span className="h-px flex-1 bg-border" />
+              </div>
+            </form>
+          )}
 
           <form action={formAction} className="mt-6 space-y-5">
             {signup && (

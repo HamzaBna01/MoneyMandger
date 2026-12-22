@@ -1,16 +1,18 @@
+import { googleEnabled } from "@/lib/auth-users";
 import { format } from "date-fns";
 import { requireHousehold } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { centsToInput } from "@/lib/money";
 import { SettingsClient, type MemberView } from "@/components/settings-client";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
+  const { google } = await searchParams;
   const { householdId, household, userId, role } = await requireHousehold();
 
   const [memberships, invites] = await Promise.all([
     prisma.membership.findMany({
       where: { householdId },
-      include: { user: { select: { name: true, email: true } } },
+      include: { user: { select: { name: true, email: true, googleSub: true } } },
       orderBy: { role: "asc" },
     }),
     prisma.invite.findMany({
@@ -39,7 +41,10 @@ export default async function SettingsPage() {
           ? format(household.savingsGoalDeadline, "yyyy-MM-dd")
           : "",
       }}
-      profile={{ name: self?.user.name ?? "", email: self?.user.email ?? "" }}
+      profile={{
+        name: self?.user.name ?? "", email: self?.user.email ?? "",
+        googleEnabled, connected: Boolean(self?.user.googleSub), linkError: google === "error",
+      }}
       isOwner={role === "OWNER"}
       members={members}
       invites={invites.map((i) => ({ id: i.id, email: i.email, role: i.role }))}

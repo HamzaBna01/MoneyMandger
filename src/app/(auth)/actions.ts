@@ -5,24 +5,37 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signIn } from "@/lib/auth";
 import { signupSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "@/lib/validations";
-import { DEFAULT_CATEGORIES } from "@/lib/categories";
+import { createHouseholdOwner, googleEnabled } from "@/lib/auth-users";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { setLocaleCookie } from "@/lib/i18n/actions";
 import { isLocale } from "@/lib/i18n/config";
-import { headers } from "next/headers";
-import {
-  generateResetToken,
-  hashResetToken,
-  isResetTokenUsable,
-  resetTokenExpiresAt,
-} from "@/lib/password-reset";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { requireHousehold } from "@/lib/session";
+import { RESET_COOKIE, RESET_TOKEN_TTL_MS } from "@/lib/password-reset";
+import { redeemResetGrant, resetConfigured, sendResetCode, verifyResetCode } from "@/lib/reset-service";
 
 export interface AuthFormState {
   error?: string;
-  success?: string;
-  resetUrl?: string;
-  oauthResetUrl?: string;
+  email?: string;
+}
+
+export async function googleSignInAction() {
+  if (!googleEnabled) redirect("/login?error=Google");
+  (await cookies()).delete("barakah-link-google");
+  await signIn("google", { redirectTo: "/" });
+}
+
+export async function connectGoogleAction() {
+  const { userId } = await requireHousehold();
+  if (!googleEnabled) redirect("/settings?google=error");
+  (await cookies()).set("barakah-link-google", userId, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
+    path: "/", maxAge: 600,
+  });
+  await signIn("google", { redirectTo: "/settings" });
 }
 
 export async function loginAction(
@@ -85,27 +98,7 @@ export async function signupAction(
 
   const passwordHash = await bcrypt.hash(password, 10);
 
-  // First signup creates a household + OWNER membership + default categories.
-  // The new account adopts the language the visitor chose on the signup screen.
-  await prisma.$transaction(async (tx) => {
-    const household = await tx.household.create({
-      data: { name: `${name.split(" ")[0]}'s Household`, baseCurrency: "MAD" },
-    });
-    const user = await tx.user.create({
-      data: { name, email, passwordHash, locale },
-    });
-    await tx.membership.create({
-      data: { householdId: household.id, userId: user.id, role: "OWNER" },
-    });
-    await tx.category.createMany({
-      data: DEFAULT_CATEGORIES.map((c) => ({
-        householdId: household.id,
-        name: c.name,
-        kind: c.kind,
-        icon: c.icon,
-      })),
-    });
-  });
+  await createHouseholdOwner({ name, email, passwordHash, locale });
 
   try {
     await signIn("credentials", { email, password, redirectTo: "/" });
@@ -118,99 +111,66 @@ export async function signupAction(
   return {};
 }
 
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return host ? `${proto}://${host}` : "";
-}
 
 export async function requestPasswordResetAction(
   _prev: AuthFormState,
   formData: FormData
 ): Promise<AuthFormState> {
-  const dict = await getDictionary(await getLocale());
-  const parsed = forgotPasswordSchema.safeParse({
-    email: formData.get("email"),
+  const { auth: t } = await getDictionary(await getLocale());
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: t.invalidInput };
+  if (!resetConfigured()) return { error: t.resetUnavailable };
+  const { email } = parsed.data;
+
+  // Keep delivery time and account existence out of the public response.
+  after(async () => {
+    try {
+      await sendResetCode(email);
+    } catch {
+      console.error("Barakah could not issue a password reset code.");
+    }
   });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? dict.auth.invalidInput };
-  }
+  return { email };
+}
 
-  const user = await prisma.user.findUnique({
-    where: { email: parsed.data.email },
-    select: { id: true, passwordHash: true },
+export async function verifyPasswordCodeAction(
+  _prev: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const { auth: t } = await getDictionary(await getLocale());
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  const code = formData.get("code");
+  if (!parsed.success || typeof code !== "string") return { error: t.invalidCode };
+  const grant = await verifyResetCode(parsed.data.email, code.trim());
+  if (!grant) return { error: t.invalidCode };
+
+  (await cookies()).set(RESET_COOKIE, grant, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production",
+    sameSite: "strict", path: "/reset-password", maxAge: RESET_TOKEN_TTL_MS / 1000,
   });
-
-  if (!user) {
-    return { success: dict.auth.resetEmailSent };
-  }
-
-  if (!user.passwordHash) {
-    return {
-      success: dict.auth.oauthResetInstructions,
-      oauthResetUrl: "https://accounts.google.com/signin/recovery",
-    };
-  }
-
-  const token = generateResetToken();
-  const tokenHash = hashResetToken(token);
-  const expiresAt = resetTokenExpiresAt();
-
-  await prisma.$transaction([
-    prisma.passwordResetToken.deleteMany({
-      where: { userId: user.id, usedAt: null },
-    }),
-    prisma.passwordResetToken.create({
-      data: { userId: user.id, tokenHash, expiresAt },
-    }),
-  ]);
-
-  const origin = await requestOrigin();
-  const resetUrl = `${origin || ""}/reset-password?token=${encodeURIComponent(token)}`;
-
-  // Invites are local-only too: no mailer is wired up, so the link is shown
-  // on this screen when the account exists.
-  return { success: dict.auth.resetEmailSent, resetUrl };
+  redirect("/reset-password");
 }
 
 export async function resetPasswordAction(
   _prev: AuthFormState,
   formData: FormData
 ): Promise<AuthFormState> {
-  const dict = await getDictionary(await getLocale());
+  const { auth: t } = await getDictionary(await getLocale());
+  const jar = await cookies();
+  const token = jar.get(RESET_COOKIE)?.value;
+  if (!token) return { error: t.resetInvalid };
+
   const parsed = resetPasswordSchema.safeParse({
-    token: formData.get("token"),
+    token,
     newPassword: formData.get("newPassword"),
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? dict.auth.invalidInput };
+    return { error: parsed.error.issues[0]?.message ?? t.invalidInput };
   }
 
-  const tokenHash = hashResetToken(parsed.data.token);
-  const row = await prisma.passwordResetToken.findUnique({
-    where: { tokenHash },
-  });
-  if (!row || !isResetTokenUsable(row)) {
-    return { error: dict.auth.resetInvalid };
-  }
-
-  const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
-
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: row.userId },
-      data: { passwordHash },
-    }),
-    prisma.passwordResetToken.update({
-      where: { id: row.id },
-      data: { usedAt: new Date() },
-    }),
-    prisma.passwordResetToken.deleteMany({
-      where: { userId: row.userId, usedAt: null, id: { not: row.id } },
-    }),
-  ]);
-
-  return { success: dict.auth.resetSuccess };
+  const changed = await redeemResetGrant(token, parsed.data.newPassword);
+  jar.delete({ name: RESET_COOKIE, path: "/reset-password" });
+  if (!changed) return { error: t.resetInvalid };
+  redirect("/login?reset=success");
 }

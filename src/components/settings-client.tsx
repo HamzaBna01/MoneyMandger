@@ -6,6 +6,8 @@ import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { Loader2, UserPlus, Trash2, Wallet, Coins, Tags } from "lucide-react";
 import { toast } from "sonner";
+import { GoogleButton } from "./google-button";
+import { connectGoogleAction } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,7 +82,7 @@ export function SettingsClient({
 }: {
   household: { name: string; baseCurrency: string };
   savingsGoal: { amount: string; deadline: string };
-  profile: { name: string; email: string };
+  profile: ProfileView;
   isOwner: boolean;
   members: MemberView[];
   invites: InviteView[];
@@ -268,7 +270,16 @@ function SavingsGoalCard({
   );
 }
 
-function ProfileCard({ profile }: { profile: { name: string; email: string } }) {
+type ProfileView = {
+  name: string;
+  email: string;
+  googleEnabled: boolean;
+  connected: boolean;
+  linkError: boolean;
+};
+
+function ProfileCard({ profile }: { profile: ProfileView }) {
+  const auth = useDict().auth;
   const [state, action] = useActionState<ActionState, FormData>(updateProfile, {});
   const t = useDict().settings;
 
@@ -304,6 +315,16 @@ function ProfileCard({ profile }: { profile: { name: string; email: string } }) 
           </div>
           <SaveButton />
         </form>
+        {profile.googleEnabled && (
+          <div className="mt-4 space-y-2 border-t pt-4">
+            {profile.connected ? <p className="text-sm font-medium text-primary">{auth.googleConnected}</p> : (
+              <form action={connectGoogleAction}>
+                <GoogleButton label={auth.connectGoogle} />
+              </form>
+            )}
+            {profile.linkError && <p role="alert" className="text-sm text-destructive">{auth.linkError}</p>}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
