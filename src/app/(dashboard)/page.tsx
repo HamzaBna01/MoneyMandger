@@ -117,7 +117,7 @@ export default async function DashboardPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div data-dashboard-ready className="space-y-6">
       {/* ── Hero: balance + orbiting globe ── */}
       <section
         className="reveal relative isolate overflow-hidden rounded-3xl border bg-card/50 backdrop-blur-xl"

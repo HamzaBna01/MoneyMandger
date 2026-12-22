@@ -1,0 +1,115 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, var(--glow), transparent 64%), var(--background);
+  user-select: none;
+  touch-action: none;
+}
+
+/* Wait for both the success beat and the streamed dashboard content. */
+:global(body:has([data-dashboard-ready])) .overlay[data-settled="true"] {
+  animation: leave 320ms ease-out forwards;
+}
+
+.scene {
+  position: relative;
+  width: min(88vw, 68dvh, 24rem);
+  isolation: isolate;
+}
+
+.halo {
+  position: absolute;
+  z-index: -1;
+  inset: 40% auto auto 50%;
+  width: 225%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(closest-side, transparent 0 calc(7% - 1px), var(--primary) 7%, transparent calc(7% + 1px));
+  mask-image: radial-gradient(closest-side, transparent 15%, black 38%, transparent 100%);
+  animation: ripple 1250ms cubic-bezier(.17,.7,.24,1) both;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  color: var(--primary);
+}
+
+.wallet {
+  transform-origin: 170px 186px;
+  filter: drop-shadow(0 15px 12px rgb(11 22 4 / 23%));
+  animation: rise 640ms cubic-bezier(.19,.8,.25,1) both;
+}
+
+.rear, .front {
+  transform-origin: 170px 114px;
+  animation: tuck 670ms cubic-bezier(.2,.75,.3,1) both;
+}
+
+.rear { --tilt: 24deg; --drift: 52px; animation-delay: 70ms; }
+.front { --tilt: -20deg; --drift: -44px; animation-delay: 145ms; }
+.shine { animation: glint 560ms 470ms ease-in-out both; }
+.seal {
+  transform-origin: 219px 170px;
+  animation: stamp 370ms 620ms cubic-bezier(.2,1.65,.35,1) both;
+}
+.check {
+  stroke-dasharray: 1;
+  animation: draw 220ms 765ms ease-out both;
+}
+.sparks {
+  transform-origin: 170px 145px;
+  animation: sparkle 680ms 590ms ease-out both;
+}
+
+.wordmark {
+  text-align: center;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(2rem, 5vw, 2.7rem);
+  letter-spacing: -.05em;
+  animation: reveal 540ms 350ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(56px) scale(.7) rotate(-9deg); }
+  65% { opacity: 1; transform: translateY(-6px) scale(1.03) rotate(2deg); }
+  100% { transform: none; }
+}
+@keyframes tuck {
+  0% { opacity: 0; transform: translate(var(--drift), -112px) rotate(var(--tilt)); }
+  34% { opacity: 1; }
+  73% { transform: translateY(10px); }
+  100% { transform: none; }
+}
+@keyframes glint {
+  from { transform: translateX(48px); }
+  to { transform: translateX(380px); }
+}
+@keyframes stamp { from { transform: scale(0); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ripple {
+  0% { transform: translate(-50%,-50%) scale(.33); opacity: 0; }
+  55% { opacity: .23; }
+  100% { transform: translate(-50%,-50%) scale(1); opacity: .12; }
+}
+@keyframes sparkle {
+  0% { transform: scale(.6) rotate(-10deg); opacity: 0; }
+  43% { opacity: 1; }
+  100% { transform: scale(1.15) rotate(5deg); opacity: 0; }
+}
+@keyframes reveal {
+  from { transform: translateY(12px); letter-spacing: .08em; opacity: 0; }
+}
+@keyframes leave {
+  to { opacity: 0; transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay { display: none; }
+}

@@ -83,10 +83,10 @@ export function SwipeTransactionRow({
         dir="ltr"
         className={`absolute inset-y-0 right-0 grid w-[min(42%,9rem)] grid-cols-2 overflow-hidden md:hidden ${open ? "" : "invisible"}`}
       >
-        <button type="button" onClick={onEdit} className="flex min-h-11 flex-col items-center justify-center gap-0.5 bg-emerald-50 text-xs font-medium text-emerald-800 focus-visible:-outline-offset-2 dark:bg-emerald-950 dark:text-emerald-200">
+        <button type="button" onClick={onEdit} className="flex min-h-11 flex-col items-center justify-center gap-0.5 bg-primary/10 text-xs font-medium text-primary focus-visible:-outline-offset-2">
           <Pencil aria-hidden className="size-4" />{dict.transactions.edit}
         </button>
-        <button type="button" onClick={onDelete} disabled={deleting} className="flex min-h-11 flex-col items-center justify-center gap-0.5 bg-rose-50 text-xs font-medium text-rose-800 focus-visible:-outline-offset-2 disabled:opacity-60 dark:bg-rose-950 dark:text-rose-200">
+        <button type="button" onClick={onDelete} disabled={deleting} className="flex min-h-11 flex-col items-center justify-center gap-0.5 bg-destructive/10 text-xs font-medium text-destructive focus-visible:-outline-offset-2 disabled:opacity-60">
           <Trash2 aria-hidden className="size-4" />{dict.common.delete}
         </button>
       </div>

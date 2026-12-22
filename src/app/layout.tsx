@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LoginTransition } from "@/components/fx/login-transition";
 import { I18nProvider } from "@/components/i18n-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { getLocale } from "@/lib/i18n/server";
@@ -48,6 +49,7 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <I18nProvider dict={dict} locale={locale}>
+            <LoginTransition />
             {children}
             <Toaster richColors position="top-center" />
           </I18nProvider>

@@ -126,41 +126,41 @@ export function TransactionsClient({
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <header className="relative isolate overflow-hidden py-2 md:rounded-2xl md:border md:border-emerald-800/15 md:bg-[#edf6e8] md:p-6 md:text-[#163e2d] md:dark:border-white/10 md:dark:bg-[#19382b] md:dark:text-emerald-50">
+      <header className="relative isolate overflow-hidden py-2 md:rounded-2xl md:border md:border-primary/15 md:bg-card md:bg-linear-to-br md:from-primary/5 md:to-primary/10 md:p-6 md:text-card-foreground dark:md:from-transparent dark:md:to-primary/5">
         <div aria-hidden="true" className="pointer-events-none absolute end-0 top-1/2 -z-10 h-24 w-32 -translate-y-1/2 select-none sm:end-2 md:end-10 md:scale-125">
-          <div className="absolute inset-y-0 left-6 right-1 rounded-[40%_14%_20%_40%] bg-lime-200/55 dark:bg-lime-400/15" />
-          <div className="absolute left-11 top-10 h-12 w-20 rotate-12 rounded-[11px] border border-emerald-900 bg-linear-to-br from-emerald-900 to-emerald-950 shadow-md" />
-          <div className="absolute left-8 top-6 h-12 w-20 -rotate-12 rounded-[11px] border border-emerald-700/25 bg-linear-to-br from-lime-400 via-green-500 to-emerald-700 shadow-[0_3px_0_#05784b,0_7px_10px_-5px_#064e3b80]">
+          <div className="absolute inset-y-0 left-6 right-1 rounded-[40%_14%_20%_40%] bg-primary/10" />
+          <div className="absolute left-11 top-10 h-12 w-20 rotate-12 rounded-[11px] border border-black/15 bg-linear-to-br from-[#59623d] to-[#222b14] dark:border-white/20 dark:from-[#575c64] dark:to-[#282a30] shadow-md" />
+          <div className="absolute left-8 top-6 h-12 w-20 -rotate-12 rounded-[11px] border border-primary/25 bg-linear-to-br from-neon via-primary to-[#344e12] text-primary-foreground shadow-lg shadow-primary/20 dark:from-lime-100 dark:to-neon">
             <span className="absolute left-2.5 top-2.5 h-2 w-3 rounded-xs bg-linear-to-br from-yellow-100 to-amber-200" />
-            <Wifi className="absolute right-2 top-2 size-3.5 rotate-90 text-white" />
-            <span className="absolute bottom-2.5 left-2.5 h-1 w-8 rounded-full bg-white/95" />
+            <Wifi className="absolute right-2 top-2 size-3.5 rotate-90" />
+            <span className="absolute bottom-2.5 left-2.5 h-1 w-8 rounded-full bg-current" />
           </div>
           {[
             "left-5 top-2 size-4 -rotate-12",
             "left-1 top-10 size-3.5 -rotate-35 scale-y-75",
             "bottom-2 right-0 size-3 rotate-12",
           ].map((position) => (
-            <span key={position} className={`absolute grid place-items-center rounded-full border border-lime-600/45 bg-linear-to-br from-lime-200 via-lime-400 to-lime-500 shadow-[0_1.5px_0_#749924] ${position}`}>
-              <span className="h-1/2 w-2/5 rounded-full border border-lime-50/85" />
+            <span key={position} className={`absolute grid place-items-center rounded-full border border-primary/40 bg-linear-to-br from-lime-100 via-neon to-primary shadow-sm shadow-primary/40 ${position}`}>
+              <span className="h-1/2 w-2/5 rounded-full border border-primary-foreground/80" />
             </span>
           ))}
         </div>
         <div className="flex min-h-20 flex-col justify-center pe-32 md:block md:pe-48">
           <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{t.title}</h1>
-          <p className="mt-1 hidden max-w-md text-sm md:block leading-snug opacity-80">{t.subtitle}</p>
+          <p className="mt-1 hidden max-w-md text-sm md:block leading-snug text-muted-foreground">{t.subtitle}</p>
         </div>
-        <Button onClick={openAdd} className="mt-2 hidden h-11 w-full rounded-xl md:inline-flex bg-emerald-800 font-semibold text-white hover:bg-emerald-900 sm:w-auto">
+        <Button onClick={openAdd} className="mt-2 hidden h-11 w-full rounded-xl md:inline-flex font-semibold sm:w-auto">
           <Plus className="size-4" />{t.add}
         </Button>
       </header>
 
       <dl className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
-          { label: t.income, value: income, Icon: ArrowDown, chip: "bg-emerald-200/60 dark:bg-emerald-900", tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" },
-          { label: t.expense, value: -expense, Icon: ArrowUp, chip: "bg-rose-200/70 dark:bg-rose-900", tone: "bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200" },
-          { label: dict.reports.net, value: income - expense, Icon: Wallet, chip: "bg-primary/15 text-primary", tone: "bg-muted text-foreground" },
+          { label: t.income, value: income, Icon: ArrowDown, chip: "bg-positive/15", tone: "bg-positive/5 text-positive-strong dark:text-positive" },
+          { label: t.expense, value: -expense, Icon: ArrowUp, chip: "bg-negative/15", tone: "bg-negative/5 text-destructive" },
+          { label: dict.reports.net, value: income - expense, Icon: Wallet, chip: "bg-primary/15 text-primary", tone: "bg-primary/7 text-foreground" },
         ].map(({ label, value, Icon, chip, tone }) => (
-          <div key={label} className={`min-w-0 rounded-xl p-2 ring-1 ring-inset ring-foreground/5 sm:p-4 ${tone}`}>
+          <div key={label} className={`min-w-0 rounded-xl p-2 ring-1 ring-inset ring-border sm:p-4 ${tone}`}>
             <dt className="flex items-center gap-1.5 text-xs font-medium">
               <span className={`grid size-6 shrink-0 place-items-center rounded-full ${chip}`}><Icon aria-hidden className="size-3.5" /></span>
               {label}
@@ -170,7 +170,7 @@ export function TransactionsClient({
         ))}
       </dl>
 
-      <Button onClick={openAdd} className="flex h-11 w-full rounded-xl bg-emerald-800 font-semibold text-white hover:bg-emerald-900 md:hidden">
+      <Button onClick={openAdd} className="flex h-11 w-full rounded-xl font-semibold md:hidden">
         <Plus aria-hidden className="size-4" />{t.add}
       </Button>
 
@@ -183,13 +183,13 @@ export function TransactionsClient({
               onChange={(e) => setQ(e.target.value)}
               placeholder={t.searchNotes}
               aria-label={t.searchNotes}
-              className="h-11 rounded-xl bg-card ps-10"
+              className="h-11 rounded-xl bg-card ps-10 dark:bg-card"
             />
           </div>
           <Button type="button" variant="outline" aria-label={t.filters} title={t.filters}
             aria-expanded={filtersOpen} aria-controls="transaction-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
-            className="relative size-11 shrink-0 rounded-xl bg-card text-primary aria-expanded:bg-accent md:hidden">
+            className="relative size-11 shrink-0 rounded-xl bg-card text-primary hover:bg-accent aria-expanded:bg-accent dark:bg-card dark:hover:bg-accent dark:aria-expanded:bg-accent md:hidden">
             <SlidersHorizontal aria-hidden className="size-5" />
             {hasFilters && <span aria-hidden className="absolute end-1.5 top-1.5 size-2 rounded-full bg-primary" />}
           </Button>
@@ -240,7 +240,7 @@ export function TransactionsClient({
         <div className="space-y-3">
           {groups.map((group) => (
             <section key={group.label} className="overflow-hidden rounded-xl border bg-card">
-              <p className="bg-emerald-50 px-3 py-2 text-xs font-semibold capitalize text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+              <p className="bg-primary/7 px-3 py-2 text-xs font-semibold capitalize text-primary">
                 {group.label}
               </p>
               <div className="divide-y px-1 sm:px-2">
@@ -304,8 +304,8 @@ function FilterSelect({
       onValueChange={(v) => onChange(v as string)}
       items={options}
     >
-      <SelectTrigger aria-label={placeholder} className="w-full min-w-0 rounded-xl bg-card px-3 data-[size=default]:h-11">
-        <Icon className="size-4 text-emerald-700 dark:text-emerald-300" />
+      <SelectTrigger aria-label={placeholder} className="w-full min-w-0 rounded-xl bg-card px-3 hover:bg-accent data-[size=default]:h-11 dark:bg-card dark:hover:bg-accent">
+        <Icon className="size-4 text-primary" />
         <SelectValue className="min-w-0 truncate text-start" placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

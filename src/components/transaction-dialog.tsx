@@ -161,7 +161,7 @@ export function TransactionDialog({
                   className={cn(
                     "flex min-h-11 items-center justify-center gap-1 rounded-lg px-1 text-xs font-semibold transition-colors sm:text-sm",
                     type === value
-                      ? "bg-background text-foreground shadow-sm"
+                      ? "bg-popover text-primary shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -177,7 +177,7 @@ export function TransactionDialog({
                 id="amount"
                 name="amount"
                 placeholder="0.00"
-                className="h-14 rounded-xl bg-primary/5 px-4 text-2xl font-semibold tabular-nums md:text-2xl"
+                className="h-14 rounded-xl bg-primary/5 px-4 dark:bg-primary/5 text-2xl font-semibold tabular-nums md:text-2xl"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 required
