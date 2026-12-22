@@ -1,25 +1,27 @@
 "use server";
 
 import { AuthError } from "next-auth";
-import bcrypt from "bcryptjs";
+import { finishSignup, sendSignupCode } from "@/lib/signup-service";
+import { emailCodesConfigured } from "@/lib/email-code";
 import { prisma } from "@/lib/prisma";
 import { signIn } from "@/lib/auth";
 import { signupSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "@/lib/validations";
-import { createHouseholdOwner, googleEnabled } from "@/lib/auth-users";
+import { googleEnabled } from "@/lib/auth-users";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { setLocaleCookie } from "@/lib/i18n/actions";
 import { isLocale } from "@/lib/i18n/config";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireHousehold } from "@/lib/session";
 import { RESET_COOKIE, RESET_TOKEN_TTL_MS } from "@/lib/password-reset";
-import { redeemResetGrant, resetConfigured, sendResetCode, verifyResetCode } from "@/lib/reset-service";
+import { redeemResetGrant, sendResetCode, verifyResetCode } from "@/lib/reset-service";
 
 export interface AuthFormState {
   error?: string;
   email?: string;
+  challenge?: string;
 }
 
 export async function googleSignInAction() {
@@ -75,6 +77,22 @@ export async function loginAction(
   return {};
 }
 
+export async function requestSignupCodeAction(
+  _prev: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const locale = await getLocale();
+  const { auth: t } = await getDictionary(locale);
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: t.invalidInput };
+  const source = process.env.VERCEL
+    ? (await headers()).get("x-vercel-forwarded-for")?.split(",")[0].trim()
+    : undefined;
+  const result = await sendSignupCode(parsed.data.email, locale, source);
+  if (result.error) return { error: t[result.error] };
+  return { email: parsed.data.email, challenge: result.challenge };
+}
+
 export async function signupAction(
   _prev: AuthFormState,
   formData: FormData
@@ -89,17 +107,15 @@ export async function signupAction(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? dict.auth.invalidInput };
   }
-  const { name, email, password } = parsed.data;
-
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    return { error: dict.auth.emailExists };
+  const challenge = formData.get("challenge");
+  const code = formData.get("code");
+  if (typeof challenge !== "string" || typeof code !== "string") {
+    return { error: dict.auth.invalidCode };
   }
+  const error = await finishSignup({ ...parsed.data, locale }, challenge, code.trim());
+  if (error) return { error: dict.auth[error] };
 
-  const passwordHash = await bcrypt.hash(password, 10);
-
-  await createHouseholdOwner({ name, email, passwordHash, locale });
-
+  const { email, password } = parsed.data;
   try {
     await signIn("credentials", { email, password, redirectTo: "/" });
   } catch (err) {
@@ -111,7 +127,6 @@ export async function signupAction(
   return {};
 }
 
-
 export async function requestPasswordResetAction(
   _prev: AuthFormState,
   formData: FormData
@@ -119,7 +134,7 @@ export async function requestPasswordResetAction(
   const { auth: t } = await getDictionary(await getLocale());
   const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: t.invalidInput };
-  if (!resetConfigured()) return { error: t.resetUnavailable };
+  if (!emailCodesConfigured()) return { error: t.resetUnavailable };
   const { email } = parsed.data;
 
   // Keep delivery time and account existence out of the public response.

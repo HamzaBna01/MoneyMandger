@@ -1,36 +1,24 @@
 import { randomUUID } from "node:crypto";
-import nodemailer from "gmail-mailer";
+import { emailCodesConfigured, generateEmailCode, MAX_CODE_ATTEMPTS, sendCodeEmail } from "./email-code";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { defaultLocale, isLocale } from "./i18n/config";
 import { getDictionary } from "./i18n/get-dictionary";
 import { fmt } from "./i18n/interpolate";
 import {
-  generateResetCode, generateResetToken, hashResetCode, hashResetToken,
-  isResetTokenUsable, MAX_CODE_ATTEMPTS, resetTokenExpiresAt,
+  generateResetToken, hashResetCode, hashResetToken,
+  isResetTokenUsable, resetTokenExpiresAt,
 } from "./password-reset";
 
-function gmailCredentials() {
-  const user = process.env.GMAIL_USER?.trim();
-  // Google displays app passwords in groups of four characters.
-  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
-  return user && pass ? { user, pass } : null;
-}
-
-export function resetConfigured() {
-  return Boolean(process.env.AUTH_SECRET && gmailCredentials());
-}
-
 export async function sendResetCode(email: string) {
-  const auth = gmailCredentials();
-  if (!auth || !process.env.AUTH_SECRET) return;
+  if (!emailCodesConfigured() || !process.env.AUTH_SECRET) return;
   const user = await prisma.user.findUnique({
     where: { email }, select: { id: true, email: true, locale: true },
   });
   if (!user) return;
   const userId = user.id;
   const id = randomUUID();
-  const code = generateResetCode();
+  const code = generateEmailCode();
   const tokenHash = hashResetCode(id, code, process.env.AUTH_SECRET);
   const now = new Date();
 
@@ -53,21 +41,7 @@ export async function sendResetCode(email: string) {
 
   try {
     const { auth: t } = await getDictionary(isLocale(user.locale) ? user.locale : defaultLocale);
-    const transport = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 465,
-      secure: true,
-      auth,
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-    });
-    await transport.sendMail({
-      from: { name: "Barakah", address: auth.user },
-      to: { name: "", address: user.email },
-      subject: t.codeSubject,
-      text: fmt(t.codeBody, { code }),
-    });
+    await sendCodeEmail(user.email, t.codeSubject, fmt(t.codeBody, { code }));
   } catch {
     // Invalidate failed deliveries but preserve the resend limits. Never log SMTP payloads.
     await prisma.passwordResetToken.updateMany({

@@ -1,12 +1,7 @@
-import { createHash, createHmac, randomBytes, randomInt } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 export const RESET_COOKIE = "barakah-reset";
 export const RESET_TOKEN_TTL_MS = 10 * 60 * 1000;
-export const MAX_CODE_ATTEMPTS = 5;
-
-export function generateResetCode() {
-  return randomInt(1_000_000).toString().padStart(6, "0");
-}
 
 export function hashResetCode(id: string, code: string, secret: string) {
   return "code:" + createHmac("sha256", secret).update(`reset:${id}:${code}`).digest("hex");

@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import type { Profile } from "next-auth";
 import { prisma } from "./prisma";
 import { DEFAULT_CATEGORIES } from "./categories";
@@ -6,26 +7,30 @@ import { forgotPasswordSchema } from "./validations";
 
 export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
-export async function createHouseholdOwner(data: {
+type OwnerData = {
   name: string;
   email: string;
   locale: Locale;
-} & ({ passwordHash: string } | { googleSub: string })) {
-  return prisma.$transaction(async (tx) => {
-    const household = await tx.household.create({
-      data: { name: `${data.name.split(" ")[0]}'s Household`, baseCurrency: "MAD" },
-    });
-    const user = await tx.user.create({ data });
-    const membership = await tx.membership.create({
-      data: { householdId: household.id, userId: user.id, role: "OWNER" },
-    });
-    await tx.category.createMany({
-      data: DEFAULT_CATEGORIES.map(({ name, kind, icon }) => ({
-        householdId: household.id, name, kind, icon,
-      })),
-    });
-    return { ...user, memberships: [membership] };
+} & ({ passwordHash: string } | { googleSub: string });
+
+export function createHouseholdOwner(data: OwnerData) {
+  return prisma.$transaction((tx) => insertHouseholdOwner(tx, data));
+}
+
+export async function insertHouseholdOwner(tx: Prisma.TransactionClient, data: OwnerData) {
+  const household = await tx.household.create({
+    data: { name: `${data.name.split(" ")[0]}'s Household`, baseCurrency: "MAD" },
   });
+  const user = await tx.user.create({ data });
+  const membership = await tx.membership.create({
+    data: { householdId: household.id, userId: user.id, role: "OWNER" },
+  });
+  await tx.category.createMany({
+    data: DEFAULT_CATEGORIES.map(({ name, kind, icon }) => ({
+      householdId: household.id, name, kind, icon,
+    })),
+  });
+  return { ...user, memberships: [membership] };
 }
 
 export function sessionUser(user: {

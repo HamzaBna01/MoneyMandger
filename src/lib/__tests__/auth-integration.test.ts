@@ -1,14 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import nodemailer, { type SMTPTransportOptions, type SendMailOptions } from "gmail-mailer";
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma";
 import { createHouseholdOwner, googleUser, sessionUser } from "../auth-users";
-import { redeemResetGrant, resetConfigured, sendResetCode, verifyResetCode } from "../reset-service";
+import { finishSignup, sendSignupCode } from "../signup-service";
+import { emailCodesConfigured } from "../email-code";
+import { redeemResetGrant, sendResetCode, verifyResetCode } from "../reset-service";
 
 // Opt in only on the local development database. No provider calls leave this process.
-test("Google identities and one-time email recovery", {
+test("Verified signup, Google identities and one-time email recovery", {
   skip: process.env.BARAKAH_AUTH_TEST !== "1",
 }, async (t) => {
   const url = new URL(process.env.DATABASE_URL!);
@@ -22,6 +24,8 @@ test("Google identities and one-time email recovery", {
   const users: string[] = [];
   const households: string[] = [];
   const email = randomUUID() + "@example.invalid";
+  let recipient = email;
+  const signupIds: string[] = [];
   const profile = { sub: randomUUID(), email, email_verified: true, name: "Test Owner" };
   // Exercise the real MIME composer without ever connecting to Gmail.
   const spool = nodemailer.createTransport({ streamTransport: true, buffer: true });
@@ -36,7 +40,7 @@ test("Google identities and one-time email recovery", {
         if (failDelivery) throw new Error("Simulated SMTP failure");
         const result = await spool.sendMail(message);
         assert.equal(result.envelope.from, "sender@example.invalid");
-        assert.deepEqual(result.envelope.to, [email]);
+        assert.deepEqual(result.envelope.to, [recipient]);
         assert.match(String(message.subject), /Barakah/);
         const code = String(message.text).match(/\b[0-9]{6}\b/)?.[0];
         assert.ok(code);
@@ -45,10 +49,67 @@ test("Google identities and one-time email recovery", {
     };
   });
   try {
-    assert.equal(resetConfigured(), true);
+    assert.equal(emailCodesConfigured(), true);
     process.env.GMAIL_APP_PASSWORD = "   ";
-    assert.equal(resetConfigured(), false);
+    assert.equal(emailCodesConfigured(), false);
     process.env.GMAIL_APP_PASSWORD = "abcd efgh ijkl mnop";
+    await t.test("signup requires a fresh code bound to this address and signup", async () => {
+      recipient = randomUUID() + "@example.invalid";
+      const signup = { email: recipient, name: "Signup Test", password: randomUUID(), locale: "fr" as const };
+      const source = randomUUID();
+      async function issue() {
+        const result = await sendSignupCode(recipient, signup.locale, source);
+        assert.ok(result.challenge);
+        signupIds.push(result.challenge);
+        return result.challenge;
+      }
+      const age = (id: string) => prisma.signupCode.update({
+        where: { id }, data: { createdAt: new Date(Date.now() - 61000) },
+      });
+      const first = await issue();
+      assert.equal(await prisma.user.count({ where: { email: recipient } }), 0);
+      assert.equal((await sendSignupCode(recipient, "fr", source)).error, "signupLimited");
+      assert.equal(mail.length, 1);
+      assert.equal(await finishSignup({ ...signup, email }, first, mail[0]), "invalidCode");
+      assert.equal(await finishSignup(signup, randomUUID(), mail[0]), "invalidCode");
+      assert.equal(await verifyResetCode(recipient, mail[0]), null);
+      const wrong = mail[0] === "000000" ? "000001" : "000000";
+      for (let i = 0; i < 5; i++) assert.equal(await finishSignup(signup, first, wrong), "invalidCode");
+      assert.equal(await finishSignup(signup, first, mail[0]), "invalidCode");
+
+      await age(first);
+      const expired = await issue();
+      await prisma.signupCode.update({ where: { id: expired }, data: { expiresAt: new Date(0) } });
+      assert.equal(await finishSignup(signup, expired, mail[1]), "invalidCode");
+      await age(expired);
+      const replaced = await issue();
+      await age(replaced);
+      const current = await issue();
+      const row = await prisma.signupCode.findUniqueOrThrow({ where: { id: current } });
+      assert.notEqual(row.codeHash, mail[3]);
+      assert.notEqual(row.emailKey, recipient);
+      assert.equal(await finishSignup(signup, replaced, mail[2]), "invalidCode");
+      assert.equal(await prisma.user.count({ where: { email: recipient } }), 0);
+
+      const results = await Promise.all([
+        finishSignup(signup, current, mail[3]), finishSignup(signup, current, mail[3]),
+      ]);
+      const user = await prisma.user.findUniqueOrThrow({
+        where: { email: recipient }, include: { memberships: true },
+      });
+      users.push(user.id);
+      households.push(user.memberships[0].householdId);
+      assert.equal(results.filter((r) => r === null).length, 1);
+      assert.equal(await finishSignup(signup, current, mail[3]), "invalidCode");
+      assert.equal(user.memberships.length, 1);
+      assert.equal(user.memberships[0].role, "OWNER");
+      assert.equal(user.locale, "fr");
+      assert.ok(await bcrypt.compare(signup.password, user.passwordHash!));
+      assert.equal((await sendSignupCode(recipient, "fr")).error, "emailExists");
+      assert.equal(mail.length, 4);
+    });
+    recipient = email;
+    mail.length = 0;
     assert.equal(await googleUser({ ...profile, email_verified: false }, profile.sub, "en"), null);
     assert.equal(await googleUser(profile, "different", "en"), null);
     const owner = await googleUser(profile, profile.sub, "fr");
@@ -57,7 +118,7 @@ test("Google identities and one-time email recovery", {
     households.push(owner.memberships[0].householdId);
     assert.equal(sessionUser(owner).role, "OWNER");
     assert.equal(owner.passwordHash, null);
-    assert.ok(await prisma.category.count({ where: { householdId: households[0] } }));
+    assert.ok(await prisma.category.count({ where: { householdId: owner.memberships[0].householdId } }));
     const repeat = await googleUser(profile, profile.sub, "en");
     assert.ok(repeat && typeof repeat !== "string");
     assert.equal(repeat.id, owner.id);
@@ -75,7 +136,7 @@ test("Google identities and one-time email recovery", {
     const linked = await googleUser(second, second.sub, "en", local);
     assert.ok(linked && typeof linked !== "string");
     assert.equal(linked.id, local.id);
-    assert.equal(linked.memberships[0].householdId, households[1]);
+    assert.equal(linked.memberships[0].householdId, local.memberships[0].householdId);
 
     await sendResetCode(randomUUID() + "@example.invalid");
     assert.equal(mail.length, 0);
@@ -120,11 +181,24 @@ test("Google identities and one-time email recovery", {
     }), 0);
     await sendResetCode(email);
     assert.equal(errors.mock.callCount(), 1, "failed delivery still respects the cooldown");
+
+    const undelivered = randomUUID() + "@example.invalid";
+    const emailKey = createHmac("sha256", process.env.AUTH_SECRET!)
+      .update("signup:email:" + undelivered).digest("hex");
+    const failed = await sendSignupCode(undelivered, "en");
+    const failedRow = await prisma.signupCode.findFirstOrThrow({ where: { emailKey } });
+    signupIds.push(failedRow.id);
+    assert.ok(failedRow.usedAt);
+    assert.equal(failed.error, "signupUnavailable");
+    assert.equal(errors.mock.callCount(), 2);
+    assert.equal(await prisma.user.count({ where: { email: undelivered } }), 0);
+    assert.equal((await sendSignupCode(undelivered, "en")).error, "signupLimited");
   } finally {
     for (const key of ["AUTH_SECRET", "GMAIL_USER", "GMAIL_APP_PASSWORD"]) {
       if (original[key] == null) delete process.env[key];
       else process.env[key] = original[key];
     }
+    await prisma.signupCode.deleteMany({ where: { id: { in: signupIds } } });
     await prisma.household.deleteMany({ where: { id: { in: households } } });
     await prisma.user.deleteMany({ where: { id: { in: users } } });
     await prisma.$disconnect();

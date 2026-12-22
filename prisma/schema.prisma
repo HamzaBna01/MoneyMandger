@@ -115,6 +115,22 @@ model AuthEvent {
   @@index([createdAt])
 }
 
+// Pending signups hold keyed digests only. No User or Household exists yet.
+model SignupCode {
+  id        String    @id
+  emailKey  String
+  sourceKey String?
+  codeHash  String
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([emailKey, createdAt])
+  @@index([sourceKey, createdAt])
+  @@index([createdAt])
+}
+
 // A code digest is exchanged for a single-use password reset grant.
 model PasswordResetToken {
   id        String    @id @default(cuid())

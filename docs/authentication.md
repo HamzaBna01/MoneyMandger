@@ -1,4 +1,4 @@
-# Google sign-in and password recovery
+# Email verification, Google sign-in and password recovery
 
 Add these server-only values to the project's local environment and to the corresponding Vercel environment. Restart the local server or redeploy after changing them. Keep the existing private `AUTH_SECRET` stable.
 
@@ -14,9 +14,11 @@ GMAIL_APP_PASSWORD=""
 Create a Web application OAuth client in [Google Cloud](https://console.cloud.google.com/auth/clients). Set up the consent screen and add test users while the app is in testing. Register the exact redirect URIs for each environment as described in [Auth.js Google setup](https://authjs.dev/getting-started/providers/google).
 
 - `http://localhost:3000/api/auth/callback/google`
-- `https://money-mandger.vercel.app/api/auth/callback/google`
+- `https://barakah-money.vercel.app/api/auth/callback/google`
 
-Use the actual site origin if it differs. Set the client ID and secret above. Both are required for Google buttons to appear.
+In Google Auth Platform → Clients, open the web client matching `AUTH_GOOGLE_ID`. Add each URL under **Authorized redirect URIs** and save. Set the client ID and secret above. Both are required for Google buttons to appear.
+
+If Google reports `redirect_uri_mismatch`, open [the deployed providers endpoint](https://barakah-money.vercel.app/api/auth/providers) and copy the exact `google.callbackUrl` into the client's authorized redirect URIs. The old `money-mandger.vercel.app` address redirects to the current site. Registering only the old address will fail.
 
 A verified Google identity creates a household on first use. Subsequent logins use its [stable Google subject](https://developers.google.com/identity/openid-connect/openid-connect) and require the same verified email. For an existing Barakah password account, sign in with the password first, open Settings, and choose **Connect Google** with the matching address. If the password was lost, use email recovery first.
 
@@ -33,6 +35,12 @@ The app imports Nodemailer as `gmail-mailer` for its own SMTP transport. The pin
 
 A reset code lasts 10 minutes. A new request invalidates earlier codes and grants. There are five guesses per code, a one-minute wait between sends and a maximum of five sends per account per hour. A successful verification opens a ten-minute single-use reset session. The new password is for Barakah only, including when a Google user sets their first local password. Old sessions lose access to household data.
 
+## Email and password signup
+
+The browser keeps the name and password in memory while it requests a code for the email address. Refreshing the page starts a new signup. The server stores keyed digests and verification metadata in `SignupCode`. It consumes the code and creates the user, household, owner membership and default categories in one transaction. Existing users keep their accounts. Verified Google signups skip the email code.
+
+Signup codes expire after 10 minutes or five failed guesses. A new code replaces the previous one. Sends are limited to one per minute and five per hour per address, plus 20 per hour per source IP on Vercel. The next signup request removes records older than an hour. Signup and password reset codes are separate.
+
 ## Database
 
 Production Vercel builds already run `prisma migrate deploy` before generating the PostgreSQL client. The new migration adds nullable `User.googleSub`, a unique index, `User.authVersion` and `PasswordResetToken.attempts`. Existing records need no backfill.
@@ -45,6 +53,24 @@ ALTER TABLE User
   ADD UNIQUE INDEX User_googleSub_key (googleSub),
   ADD COLUMN authVersion INT NOT NULL DEFAULT 0;
 ALTER TABLE PasswordResetToken ADD COLUMN attempts INT NOT NULL DEFAULT 0;
+```
+
+For an existing local MySQL installation, also create the signup table once. The production PostgreSQL migration runs through the same Vercel build as the other migrations.
+
+```sql
+CREATE TABLE IF NOT EXISTS SignupCode (
+  id VARCHAR(191) PRIMARY KEY,
+  emailKey VARCHAR(191) NOT NULL,
+  sourceKey VARCHAR(191),
+  codeHash VARCHAR(191) NOT NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  expiresAt DATETIME(3) NOT NULL,
+  usedAt DATETIME(3),
+  INDEX SignupCode_emailKey_createdAt_idx (emailKey, createdAt),
+  INDEX SignupCode_sourceKey_createdAt_idx (sourceKey, createdAt),
+  INDEX SignupCode_createdAt_idx (createdAt)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
 ## Local checks
