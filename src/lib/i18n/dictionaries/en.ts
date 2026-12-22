@@ -38,6 +38,9 @@ export const en = {
     toggleTheme: "Toggle theme",
   },
   auth: {
+    brandLine: "Your household finances, in one place.",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
     welcomeBack: "Welcome back",
     createHousehold: "Create your household",
     loginSubtitle: "Log in to your Barakah household.",
@@ -234,6 +237,11 @@ export const en = {
     showLess: "Show less",
   },
   recurring: {
+    week: "Next 7 days",
+    rules: "All rules",
+    scheduledTitle: "Scheduled",
+    scheduled: "{count} scheduled",
+    emptyDay: "Nothing scheduled for this day.",
     title: "Recurring",
     subtitle: "Templates that post transactions automatically.",
     dueNow: " {count} due now.",

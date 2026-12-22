@@ -78,21 +78,13 @@ export function RecurringDialog({
   const [state, formAction] = useActionState<ActionState, FormData>(saveRecurring, {});
   const [deleting, startDelete] = useTransition();
 
-  const [type, setType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [cadence, setCadence] = useState("MONTHLY");
+  const [type, setType] = useState(initial?.type ?? "EXPENSE");
+  const [accountId, setAccountId] = useState(initial?.accountId ?? accounts[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
+  const [cadence, setCadence] = useState<RecurringInitial["cadence"]>(initial?.cadence ?? "MONTHLY");
   const dict = useDict();
   const t = dict.recurring;
   const d = t.dialog;
-
-  useEffect(() => {
-    if (!open) return;
-    setType(initial?.type ?? "EXPENSE");
-    setAccountId(initial?.accountId ?? accounts[0]?.id ?? "");
-    setCategoryId(initial?.categoryId ?? "");
-    setCadence(initial?.cadence ?? "MONTHLY");
-  }, [open, initial, accounts]);
 
   useEffect(() => {
     if (state.ok) {
@@ -113,13 +105,13 @@ export function RecurringDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editing ? d.editTitle : d.newTitle}</DialogTitle>
           <DialogDescription>{d.description}</DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="space-y-4">
+        <form action={formAction} className="space-y-4 [&_input]:h-11 [&_[data-slot=select-trigger]]:h-11 [&_[data-slot=dialog-footer]_button]:h-11">
           {editing && <input type="hidden" name="id" value={initial!.id} />}
           <input type="hidden" name="type" value={type} />
           <input type="hidden" name="cadence" value={cadence} />
@@ -128,8 +120,10 @@ export function RecurringDialog({
             {(["EXPENSE", "INCOME"] as const).map((value) => (
               <button
                 key={value}
+                aria-pressed={type === value}
                 type="button"
                 onClick={() => {
+                  if (type === value) return;
                   setType(value);
                   setCategoryId("");
                 }}
@@ -148,6 +142,7 @@ export function RecurringDialog({
           <div className="space-y-2">
             <Label htmlFor="amount">{d.amount}</Label>
             <MoneyInput
+              className="rounded-xl bg-muted/50 font-semibold tabular-nums"
               id="amount"
               name="amount"
               placeholder="0.00"
@@ -156,7 +151,7 @@ export function RecurringDialog({
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-3 min-[460px]:grid-cols-2 [&>div]:min-w-0">
             <div className="space-y-2">
               <Label>{d.account}</Label>
               <Select
@@ -165,7 +160,7 @@ export function RecurringDialog({
                 onValueChange={(v) => setAccountId(v as string)}
                 items={accounts.map((a) => ({ value: a.id, label: a.name }))}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={d.account} className="w-full">
                   <SelectValue placeholder={d.selectAccount} />
                 </SelectTrigger>
                 <SelectContent>
@@ -188,7 +183,7 @@ export function RecurringDialog({
                   label: tCategory(dict, c.name),
                 }))}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={d.category} className="w-full">
                   <SelectValue placeholder={d.selectCategory} />
                 </SelectTrigger>
                 <SelectContent>
@@ -202,15 +197,15 @@ export function RecurringDialog({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-3 min-[460px]:grid-cols-2 [&>div]:min-w-0">
             <div className="space-y-2">
               <Label>{d.frequency}</Label>
               <Select
                 value={cadence}
-                onValueChange={(v) => setCadence(v as string)}
+                onValueChange={(v) => v && setCadence(v)}
                 items={CADENCE_VALUES.map((c) => ({ value: c, label: t.cadence[c] }))}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={d.frequency} className="w-full">
                   <SelectValue placeholder={d.frequency} />
                 </SelectTrigger>
                 <SelectContent>
@@ -246,7 +241,7 @@ export function RecurringDialog({
             />
           </div>
 
-          <DialogFooter showCloseButton>
+          <DialogFooter className="[&>button]:h-11">
             {editing && (
               <Button
                 type="button"

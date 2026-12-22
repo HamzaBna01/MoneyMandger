@@ -37,6 +37,9 @@ export const fr: Dictionary = {
     toggleTheme: "Changer de thème",
   },
   auth: {
+    brandLine: "Les finances de votre foyer au même endroit.",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
     welcomeBack: "Bon retour",
     createHousehold: "Créez votre foyer",
     loginSubtitle: "Connectez-vous à votre foyer Barakah.",
@@ -233,6 +236,11 @@ export const fr: Dictionary = {
     showLess: "Voir moins",
   },
   recurring: {
+    week: "7 prochains jours",
+    rules: "Toutes les règles",
+    scheduledTitle: "À venir",
+    scheduled: "Opérations prévues : {count}",
+    emptyDay: "Aucune opération prévue ce jour-là.",
     title: "Récurrents",
     subtitle: "Modèles qui enregistrent des transactions automatiquement.",
     dueNow: " {count} à échéance.",

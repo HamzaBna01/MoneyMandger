@@ -37,6 +37,9 @@ export const ar: Dictionary = {
     toggleTheme: "تبديل المظهر",
   },
   auth: {
+    brandLine: "ميزانية أسرتك في مكان واحد.",
+    showPassword: "إظهار كلمة المرور",
+    hidePassword: "إخفاء كلمة المرور",
     welcomeBack: "مرحبًا بعودتك",
     createHousehold: "أنشئ أسرتك",
     loginSubtitle: "سجّل الدخول إلى أسرتك في Barakah.",
@@ -232,6 +235,11 @@ export const ar: Dictionary = {
     showLess: "عرض أقل",
   },
   recurring: {
+    week: "الأيام السبعة القادمة",
+    rules: "كل القواعد",
+    scheduledTitle: "العمليات المجدولة",
+    scheduled: "عدد العمليات المجدولة {count}",
+    emptyDay: "لا عمليات مجدولة لهذا اليوم.",
     title: "المتكررة",
     subtitle: "قوالب تُسجّل المعاملات تلقائيًا.",
     dueNow: " {count} مستحقة الآن.",

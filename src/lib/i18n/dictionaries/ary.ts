@@ -37,6 +37,9 @@ export const ary: Dictionary = {
     toggleTheme: "بدّل الثيم",
   },
   auth: {
+    brandLine: "فلوس الدار كاملة فبلاصة وحدة.",
+    showPassword: "بيّن كلمة السر",
+    hidePassword: "خبّي كلمة السر",
     welcomeBack: "مرحبا بيك من جديد",
     createHousehold: "صاوب الأسرة ديالك",
     loginSubtitle: "دخل للأسرة ديالك ف Barakah.",
@@ -232,6 +235,11 @@ export const ary: Dictionary = {
     showLess: "عرض أقل",
   },
   recurring: {
+    week: "7 أيام الجاية",
+    rules: "كاع القواعد",
+    scheduledTitle: "العمليات المبرمجة",
+    scheduled: "عدد العمليات المبرمجة {count}",
+    emptyDay: "ما كاينة حتى عملية مبرمجة فهاد النهار.",
     title: "المتكرّرة",
     subtitle: "قوالب كتسجّل المعاملات بوحدها.",
     dueNow: " {count} مستحقّة دابا.",
