@@ -1,115 +1,247 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ArrowDownUp, CalendarDays, ChevronDown, ChevronRight, Plus, Target, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BudgetBar, type BudgetBarData } from "@/components/budget-bar";
-import { BudgetDialog, type BudgetInitial } from "@/components/budget-dialog";
-import { useDict } from "@/components/i18n-provider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BudgetDialog } from "@/components/budget-dialog";
+import { CategoryIcon } from "@/components/category-icon";
+import { MoneyAmount, useAmountsHidden, useMoneyFormatter } from "@/components/money-visibility";
+import { useDict, useLocale } from "@/components/i18n-provider";
 import { tCategory } from "@/lib/i18n/get-dictionary";
 import { fmt } from "@/lib/i18n/interpolate";
+import { budgetUsage, groupBudgets, type BudgetCategory, type LimitedCategory } from "@/lib/budgets";
+import { cn } from "@/lib/utils";
 
-export interface BudgetItem extends BudgetBarData {
-  limitInput: string;
-}
+const panel = "min-w-0 overflow-hidden rounded-3xl border bg-popover/90 shadow-[0_12px_36px_-26px_#19320844]";
+const tones = {
+  onTrack: { bar: "bg-primary", label: "bg-primary/10 text-primary" },
+  nearLimit: { bar: "bg-warning", label: "bg-warning/12 text-amber-800 dark:text-warning" },
+  atLimit: { bar: "bg-warning", label: "bg-warning/12 text-amber-800 dark:text-warning" },
+  overLimit: { bar: "bg-negative", label: "bg-negative/10 text-destructive" },
+};
 
-export function BudgetsClient({
-  monthLabel,
-  budgets,
-  unbudgeted,
-}: {
-  monthLabel: string;
-  budgets: BudgetItem[];
-  unbudgeted: { id: string; name: string }[];
-}) {
-  const [open, setOpen] = useState(false);
-  const [initial, setInitial] = useState<BudgetInitial | null>(null);
-  const dict = useDict();
-  const t = dict.budgets;
-
-  function openAdd() {
-    setInitial({ categoryId: unbudgeted[0]?.id ?? "", amount: "", editing: false });
-    setOpen(true);
-  }
-  function openEdit(b: BudgetItem) {
-    setInitial({ categoryId: b.categoryId, amount: b.limitInput, editing: true });
-    setOpen(true);
-  }
-
+function Overview({ spent, limit, currency }: { spent: number; limit: number; currency: string }) {
+  const t = useDict().budgets;
+  const { remaining, fill, label } = budgetUsage(spent, limit);
+  const over = remaining < 0;
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {fmt(t.subtitle, { month: monthLabel })}
-          </p>
-        </div>
-        <Button onClick={openAdd} disabled={unbudgeted.length === 0}>
-          <Plus className="size-4" />
-          {t.add}
-        </Button>
+    <section className="relative isolate grid grid-cols-[minmax(0,1fr)_32%] items-center gap-x-2 gap-y-4 overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-br from-[#24432c] to-[#0b2118] p-5 text-white shadow-lg shadow-black/10 sm:grid-cols-[minmax(0,1fr)_min(32%,10rem)] sm:gap-x-4 sm:px-7 xl:grid-cols-[1fr_1.2fr_11rem] xl:gap-9 xl:px-9 dark:from-[#1b231e] dark:to-[#10121b]">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_95%_0%,#baff4426,transparent_63%)] rtl:-scale-x-100" />
+      <div aria-hidden className="absolute inset-y-0 end-0 -z-10 w-3/4 bg-[repeating-radial-gradient(ellipse_at_100%_145%,transparent_0_9px,#d4ff3a1a_10px,transparent_11px_16px)] mask-l-from-20% rtl:-scale-x-100" />
+      <div className="min-w-0">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-white/85">
+          <Wallet className={cn("size-4 shrink-0", over ? "text-rose-300" : "text-[#d4ff3a]")} />
+          {over ? t.overLimit : t.remaining}
+        </h2>
+        <p dir="ltr" className={cn("mt-1.5 text-[clamp(1.45rem,7vw,2.25rem)] leading-tight font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] rtl:text-right", over && "text-rose-300")}>
+          <MoneyAmount cents={Math.abs(remaining)} currency={currency} />
+        </p>
       </div>
 
-      {budgets.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center text-sm text-muted-foreground">
-            {t.empty}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="space-y-6 p-5">
-            {budgets.map((b) => (
-              <button
-                key={b.categoryId}
-                type="button"
-                onClick={() => openEdit(b)}
-                className="block w-full rounded-lg text-left transition-colors hover:bg-accent/40"
-              >
-                <BudgetBar data={b} />
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+      <dl className="col-span-2 grid min-w-0 grid-cols-2 gap-3 border-t border-white/15 pt-3.5 sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:border-0 sm:pt-0 xl:col-start-2 xl:row-start-1 xl:gap-7">
+        {([["spent", spent], ["totalLimit", limit]] as const).map(([key, value]) => (
+          <div key={key} className="min-w-0 last:border-s last:border-white/15 last:ps-4 xl:border-s xl:border-white/15 xl:ps-7 xl:last:ps-7">
+            <dt className="flex items-center gap-1.5 text-xs text-white/75 xl:text-sm">
+              <span className={cn("size-1.5 shrink-0 rounded-full", key === "spent" ? "bg-[#d4ff3a]" : "bg-white/65")} />
+              {t[key]}
+            </dt>
+            <dd className="mt-1 text-sm font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-base xl:text-xl">
+              <bdi dir="ltr"><MoneyAmount cents={value} currency={currency} /></bdi>
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      {unbudgeted.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">{t.notBudgeted}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {unbudgeted.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => {
-                  setInitial({ categoryId: c.id, amount: "", editing: false });
-                  setOpen(true);
-                }}
-                className="rounded-full border px-3 py-1 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-              >
-                + {tCategory(dict, c.name)}
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+      <div className="relative col-start-2 row-start-1 -my-2 aspect-square w-full self-center justify-self-end sm:row-[1/3] xl:col-start-3 xl:row-[1/2]" dir="ltr">
+        <svg aria-hidden viewBox="0 0 128 128" className="size-full">
+          <g fill="none" strokeWidth="10" strokeLinecap="round" transform="rotate(135 64 64)">
+            <circle cx="64" cy="64" r="51" pathLength="100" stroke="white" strokeOpacity="0.13" strokeDasharray="75 100" />
+            {fill > 0 && (
+              <circle cx="64" cy="64" r="51" pathLength="100" stroke={over ? "#ff7888" : "#d4ff3a"}
+                strokeDasharray={`${fill * 0.75} 100`} className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-500" />
+            )}
+          </g>
+          {Array.from({ length: 31 }, (_, i) => (
+            <path key={i} d={i % 5 === 0 ? "M64 3v4" : "M64 4v2"} transform={`rotate(${i * 9 - 135} 64 64)`}
+              stroke="white" strokeOpacity={i % 5 === 0 ? 0.75 : 0.32} strokeWidth="1.3" />
+          ))}
+          <circle cx="64" cy="13" r="4.5" transform={`rotate(${fill * 2.7 - 135} 64 64)`}
+            stroke="white" strokeWidth="2" fill={over ? "#e2445c" : "#64860c"} />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className={cn("font-bold tracking-tight tabular-nums", label.length > 4 ? "text-sm sm:text-xl" : "text-lg sm:text-3xl")}>{label}</span>
+          <span className="text-[11px] text-white/75 sm:text-xs" dir="auto">{t.used}</span>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-      <BudgetDialog
-        open={open}
-        onOpenChange={setOpen}
-        initial={initial}
-        categories={
-          initial?.editing
-            ? budgets
-                .filter((b) => b.categoryId === initial.categoryId)
-                .map((b) => ({ id: b.categoryId, name: b.name }))
-            : unbudgeted
-        }
-      />
+function BudgetRow({ category, currency, onEdit }: {
+  category: LimitedCategory;
+  currency: string;
+  onEdit?: () => void;
+}) {
+  const t = useDict().budgets;
+  const hidden = useAmountsHidden();
+  const money = useMoneyFormatter();
+  const { spentCents, limitCents, icon, name } = category;
+  const { fill, label, status, remaining } = budgetUsage(spentCents, limitCents);
+  const tone = tones[status];
+  const Tag = onEdit ? "button" : "div";
+  const balance = remaining === 0 ? t.atLimit : fmt(remaining > 0 ? t.left : t.over, {
+    // Keep the amount and currency together inside right-to-left labels.
+    amount: `\u2066${money(Math.abs(remaining), currency)}\u2069`,
+  });
+
+  return (
+    <Tag onClick={onEdit} aria-haspopup={onEdit ? "dialog" : undefined} className={cn("flex w-full items-center gap-3 px-4 py-4 text-start sm:gap-4 sm:px-5",
+      onEdit && "cursor-pointer transition-colors hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset focus-visible:outline-none")}>
+      <CategoryIcon icon={icon} className="rounded-2xl sm:size-12" />
+      <span className="min-w-0 flex-1 space-y-2">
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate text-sm font-semibold sm:text-base">{name}</span>
+          <span dir="ltr" className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", tone.label)}>{label}</span>
+        </span>
+        <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-muted sm:h-2">
+          <span className={cn("block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500", tone.bar)}
+            style={{ width: `${fill}%` }} />
+        </span>
+        <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere] sm:text-[13px]">
+          {hidden ? t[status] : (
+            <>
+              <bdi dir="ltr">
+                <span className="sr-only">{t.spent} </span>
+                <span className="font-medium text-foreground">{money(spentCents, "").trim()}</span>
+                <span aria-hidden> / </span><span className="sr-only"> {t.totalLimit} </span>
+                {money(limitCents, currency)}
+              </bdi>
+              <span className={cn("font-medium", status === "overLimit" && "text-destructive",
+                (status === "nearLimit" || status === "atLimit") && "text-amber-800 dark:text-warning")}>
+                {balance}
+              </span>
+            </>
+          )}
+        </span>
+      </span>
+      {onEdit && <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />}
+    </Tag>
+  );
+}
+
+export function BudgetsClient({ monthLabel, currency, editable, categories }: {
+  monthLabel: string;
+  currency: string;
+  editable: boolean;
+  categories: BudgetCategory[];
+}) {
+  const [selected, setSelected] = useState<BudgetCategory | null>(null);
+  const [order, setOrder] = useState("usage");
+  const [expanded, setExpanded] = useState(false);
+  const dict = useDict();
+  const locale = useLocale();
+  const t = dict.budgets;
+  const { budgets, unbudgeted, limit, spent, unbudgetedSpent } = groupBudgets(
+    categories.map(c => ({ ...c, name: tCategory(dict, c.name) }))
+  );
+  if (order === "spent") budgets.sort((a, b) => b.spentCents - a.spentCents);
+  if (order === "name") budgets.sort((a, b) => a.name.localeCompare(b.name, locale));
+  const sorts = ["usage", "spent", "name"] as const;
+  const previewCount = budgets.length ? 5 : 8;
+  const Tag = editable ? "button" : "div";
+
+  return (
+    <div className="space-y-5 pb-4 sm:space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight sm:text-3xl">{t.title}</h1>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <CalendarDays className="size-4 text-primary" />{monthLabel}
+          </p>
+        </div>
+        {editable && unbudgeted.length > 0 && (
+          <Button onClick={() => setSelected(unbudgeted[0])} className="h-11 gap-1.5 rounded-full px-4 font-semibold shadow-sm sm:px-5">
+            <Plus className="size-4.5" />{t.add}
+          </Button>
+        )}
+      </header>
+
+      {budgets.length > 0 && <Overview spent={spent} limit={limit} currency={currency} />}
+
+      <div className={cn("grid items-start gap-6", unbudgeted.length > 0 && "xl:grid-cols-[1.75fr_1fr]")}>
+        <section className="min-w-0">
+          <div className="mb-3 flex min-h-10 flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+              {t.byCategory}
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{budgets.length}</span>
+            </h2>
+            {budgets.length > 1 && (
+              <Select value={order} onValueChange={v => v && setOrder(v)}
+                items={sorts.map(value => ({ value, label: t[value] }))}>
+                <SelectTrigger aria-label={t.sort} className="max-w-full gap-2 rounded-full bg-popover px-3 text-xs font-medium data-[size=default]:h-10">
+                  <ArrowDownUp className="size-3.5 text-primary" /><SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end" className="min-w-40">
+                  {sorts.map(key => <SelectItem key={key} value={key}>{t[key]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+          <div className={cn(panel, "divide-y")}>
+            {budgets.length === 0 && (
+              <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+                <Target className="size-14 rounded-full bg-primary/10 p-3 text-primary" />
+                <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{editable ? t.empty : t.noLimits}</p>
+              </div>
+            )}
+            {budgets.map(b => (
+              <BudgetRow key={b.id} category={b} currency={currency}
+                onEdit={editable ? () => setSelected(b) : undefined} />
+            ))}
+          </div>
+        </section>
+
+        {unbudgeted.length > 0 && (
+          <section className="min-w-0">
+            <h2 className="mb-3 flex min-h-10 items-center gap-2 text-lg font-semibold tracking-tight">
+              {t.notBudgeted}
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{unbudgeted.length}</span>
+            </h2>
+            <div className={cn(panel, "divide-y")}>
+              {unbudgetedSpent > 0 && (
+                <p className="flex flex-wrap items-center justify-between gap-1 bg-primary/5 px-4 py-3 text-sm">
+                  <span className="text-muted-foreground">{t.spent}</span>
+                  <bdi dir="ltr"><MoneyAmount cents={unbudgetedSpent} currency={currency} className="font-semibold tabular-nums" /></bdi>
+                </p>
+              )}
+              {unbudgeted.slice(0, expanded ? undefined : previewCount).map(c => (
+                <Tag key={c.id} aria-haspopup={editable ? "dialog" : undefined} onClick={editable ? () => setSelected(c) : undefined}
+                  className={cn("flex w-full items-center gap-3 px-4 py-3 text-start text-sm",
+                    editable && "group cursor-pointer hover:bg-primary/5 focus-visible:outline-primary focus-visible:-outline-offset-2")}>
+                  <CategoryIcon icon={c.icon} size="sm" className="rounded-xl" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                  {c.spentCents > 0 && <bdi dir="ltr" className="max-w-[45%] text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
+                    <MoneyAmount cents={c.spentCents} currency={currency} />
+                  </bdi>}
+                  {editable && <Plus aria-label={t.add} className="size-7 shrink-0 rounded-full bg-primary/10 p-1.5 text-primary group-hover:bg-primary group-hover:text-primary-foreground" />}
+                </Tag>
+              ))}
+              {unbudgeted.length > previewCount && (
+                <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}
+                  className="flex min-h-12 w-full items-center justify-center gap-1.5 text-sm font-semibold text-primary hover:bg-primary/5">
+                  {expanded ? dict.reports.showLess : fmt(t.showAll, { count: unbudgeted.length })}
+                  <ChevronDown className={cn("size-4", expanded && "rotate-180")} />
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+      {selected && editable && (
+        <BudgetDialog initial={selected} categories={selected.limitCents === null ? unbudgeted : [selected]}
+          currency={currency} onClose={() => setSelected(null)} />
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@ A full-stack money manager for families/households. Everything is scoped to a sh
 shared between members.
 
 Built with **Next.js 16 (App Router) + TypeScript**, **Tailwind v4 + shadcn/ui**,
-**Prisma + MySQL/MariaDB**, **Auth.js (NextAuth v5)** credentials auth, and **Recharts**.
+**Prisma + PostgreSQL (hosted) or MySQL/MariaDB (local)**, **Auth.js (NextAuth v5)** credentials auth, and **Recharts**.
 
 > All money is stored as **integer cents** and only divided by 100 for display
 > (see [`src/lib/money.ts`](src/lib/money.ts)).
@@ -85,7 +85,16 @@ npx prisma db push --schema prisma/.mysql/schema.prisma
 npx prisma db seed
 ```
 
-For an existing installation, skip initialization and start the app. The dev script selects the Prisma client using your local database URL. PostgreSQL deployments use the checked-in schema and migrations.
+For an existing installation, skip seeding. Running `npm run dev` generates the client for the configured provider. It does **not** update database tables. After pulling schema changes, check the local MySQL database for drift with this read-only comparison.
+
+```bash
+node scripts/generate-prisma.mjs
+npx prisma migrate diff --from-schema-datasource prisma/.mysql/schema.prisma --to-schema-datamodel prisma/.mysql/schema.prisma --script
+```
+
+Review the SQL before applying changes. For example, older local databases may have `PasswordResetToken.email` where the app expects `userId`. Preserve existing data and check for missing required columns and tables. The generated SQL can include drops for legacy fields.
+
+Hosted PostgreSQL uses `prisma/schema.prisma` and the migrations in `prisma/migrations`. Keep these migrations separate from MySQL updates.
 
 The seed creates a demo household **"Barakah Family"** with accounts, categories, budgets,
 a handful of transactions (including a transfer), and recurring rules.
@@ -140,8 +149,7 @@ The core logic lives in [`src/lib/recurring.ts`](src/lib/recurring.ts)
 
 ## Notes & decisions
 
-- **MariaDB via XAMPP** is used in place of PostgreSQL (Prisma `mysql` provider). The
-  schema is portable.
+- **MariaDB via XAMPP** uses the Prisma `mysql` provider locally. Check raw SQL against both providers.
 - **`bcryptjs`** (pure JS) is used instead of `bcrypt` to avoid native build issues on
   Windows. **JWT** sessions are used (required by the Credentials provider).
 - **Prisma 6** is pinned (Prisma 7's new generator/driver-adapter model is avoided for a
