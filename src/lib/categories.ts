@@ -180,83 +180,16 @@ export function iconFor(key: string | null | undefined): LucideIcon {
   return ICONS[key] ?? Circle;
 }
 
-// Icons offered in the category icon picker, in display order. "circle" is the
-// neutral default and stays last.
-export const PICKABLE_ICONS: string[] = [
-  // Food & groceries
-  "shopping-cart",
-  "shopping-basket",
-  "utensils",
-  "pizza",
-  "coffee",
-  "croissant",
-  "carrot",
-  "apple",
-  "beef",
-  "milk",
-  // Home & bills
-  "home",
-  "zap",
-  "lightbulb",
-  "droplet",
-  "flame",
-  "wifi",
-  "smartphone",
-  "globe",
-  "wrench",
-  "receipt",
-  // Transport
-  "bus",
-  "car",
-  "fuel",
-  "bike",
-  "train",
-  "plane",
-  "plane-takeoff",
-  "hotel",
-  // Health & personal
-  "heart-pulse",
-  "stethoscope",
-  "pill",
-  "shield",
-  "scissors",
-  "dumbbell",
-  // Shopping & lifestyle
-  "shopping-bag",
-  "shirt",
-  "gift",
-  "ticket",
-  "party-popper",
-  "cake",
-  "flower",
-  // Entertainment
-  "clapperboard",
-  "tv",
-  "film",
-  "music",
-  "gamepad",
-  "camera",
-  // Family & education
-  "heart-handshake",
-  "hand-coins",
-  "baby",
-  "paw-print",
-  "graduation-cap",
-  "school",
-  "book-open",
-  // Money & income
-  "banknote",
-  "wallet",
-  "coins",
-  "piggy-bank",
-  "credit-card",
-  "landmark",
-  "trending-up",
-  "briefcase",
-  "laptop",
-  "plus-circle",
-  "circle",
-];
+export const ICON_GROUPS = [
+  { label: "food", icons: ["shopping-cart", "shopping-basket", "utensils", "pizza", "coffee", "croissant", "carrot", "apple", "beef", "milk"] },
+  { label: "home", icons: ["home", "zap", "lightbulb", "droplet", "flame", "wifi", "smartphone", "globe", "wrench", "receipt"] },
+  { label: "travel", icons: ["bus", "car", "fuel", "bike", "train", "plane", "plane-takeoff", "hotel"] },
+  { label: "health", icons: ["heart-pulse", "stethoscope", "pill", "shield", "scissors", "dumbbell"] },
+  { label: "shopping", icons: ["shopping-bag", "shirt", "gift", "ticket", "party-popper", "cake", "flower"] },
+  { label: "fun", icons: ["clapperboard", "tv", "film", "music", "gamepad", "camera"] },
+  { label: "family", icons: ["heart-handshake", "hand-coins", "baby", "paw-print", "graduation-cap", "school", "book-open"] },
+  { label: "money", icons: ["banknote", "wallet", "coins", "piggy-bank", "credit-card", "landmark", "trending-up", "briefcase", "laptop", "plus-circle", "circle"] },
+] as const;
 
 // A stable Tailwind tint per icon for the little rounded category tiles.
 const TONES: Record<string, string> = {

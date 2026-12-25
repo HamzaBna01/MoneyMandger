@@ -1,19 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownUp, CalendarDays, ChevronDown, ChevronRight, Plus, Target, Wallet } from "lucide-react";
+import { DirectionProvider } from "@base-ui/react/direction-provider";
+import { Tabs } from "@base-ui/react/tabs";
+import { ArrowDownUp, CalendarDays, ChevronRight, Plus, Target, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BudgetDialog } from "@/components/budget-dialog";
 import { CategoryIcon } from "@/components/category-icon";
 import { MoneyAmount, useAmountsHidden, useMoneyFormatter } from "@/components/money-visibility";
 import { useDict, useLocale } from "@/components/i18n-provider";
+import { localeDirOf } from "@/lib/i18n/config";
 import { tCategory } from "@/lib/i18n/get-dictionary";
 import { fmt } from "@/lib/i18n/interpolate";
 import { budgetUsage, groupBudgets, type BudgetCategory, type LimitedCategory } from "@/lib/budgets";
 import { cn } from "@/lib/utils";
 
 const panel = "min-w-0 overflow-hidden rounded-3xl border bg-popover/90 shadow-[0_12px_36px_-26px_#19320844]";
+const sortOptions = {
+  budgeted: ["usage", "spent", "name"],
+  notBudgeted: ["spent", "name"],
+} as const;
+type BudgetTab = keyof typeof sortOptions;
+type SortOrders = { [K in BudgetTab]: (typeof sortOptions)[K][number] };
+
 const tones = {
   onTrack: { bar: "bg-primary", label: "bg-primary/10 text-primary" },
   nearLimit: { bar: "bg-warning", label: "bg-warning/12 text-amber-800 dark:text-warning" },
@@ -137,18 +147,23 @@ export function BudgetsClient({ monthLabel, currency, editable, categories }: {
   categories: BudgetCategory[];
 }) {
   const [selected, setSelected] = useState<BudgetCategory | null>(null);
-  const [order, setOrder] = useState("usage");
-  const [expanded, setExpanded] = useState(false);
+  const [orders, setOrders] = useState<SortOrders>({ budgeted: "usage", notBudgeted: "spent" });
   const dict = useDict();
   const locale = useLocale();
   const t = dict.budgets;
   const { budgets, unbudgeted, limit, spent, unbudgetedSpent } = groupBudgets(
     categories.map(c => ({ ...c, name: tCategory(dict, c.name) }))
   );
-  if (order === "spent") budgets.sort((a, b) => b.spentCents - a.spentCents);
-  if (order === "name") budgets.sort((a, b) => a.name.localeCompare(b.name, locale));
-  const sorts = ["usage", "spent", "name"] as const;
-  const previewCount = budgets.length ? 5 : 8;
+  const [tab, setTab] = useState<BudgetTab>(
+    budgets.length || !unbudgeted.length ? "budgeted" : "notBudgeted"
+  );
+  const showingBudgets = tab === "budgeted";
+  const active = showingBudgets ? budgets : unbudgeted;
+  const order = orders[tab];
+  if (order === "spent") active.sort((a, b) => b.spentCents - a.spentCents);
+  if (order === "name") active.sort((a, b) => a.name.localeCompare(b.name, locale));
+  const sorts = sortOptions[tab];
+  const tabs = [["budgeted", budgets.length], ["notBudgeted", unbudgeted.length]] as const;
   const Tag = editable ? "button" : "div";
 
   return (
@@ -169,18 +184,29 @@ export function BudgetsClient({ monthLabel, currency, editable, categories }: {
 
       {budgets.length > 0 && <Overview spent={spent} limit={limit} currency={currency} />}
 
-      <div className={cn("grid items-start gap-6", unbudgeted.length > 0 && "xl:grid-cols-[1.75fr_1fr]")}>
-        <section className="min-w-0">
-          <div className="mb-3 flex min-h-10 flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              {t.byCategory}
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{budgets.length}</span>
-            </h2>
-            {budgets.length > 1 && (
-              <Select value={order} onValueChange={v => v && setOrder(v)}
+      <DirectionProvider direction={localeDirOf(locale)}>
+        <Tabs.Root value={tab} onValueChange={value => setTab(value === "budgeted" ? "budgeted" : "notBudgeted")}>
+          <div className="mb-4 flex items-center justify-between gap-2 sm:gap-4">
+            <Tabs.List aria-label={t.byCategory}
+              className="relative isolate grid min-w-0 flex-1 grid-cols-2 rounded-full bg-muted p-1 ring-1 ring-border/60 sm:max-w-sm">
+              <span aria-hidden className={cn(
+                "absolute inset-y-1 start-1 -z-10 w-[calc(50%-0.25rem)] rounded-full bg-primary shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out",
+                !showingBudgets && "translate-x-full rtl:-translate-x-full"
+              )} />
+              {tabs.map(([key, count]) => (
+                <Tabs.Tab key={key} value={key}
+                  className="flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-1 text-xs font-semibold text-muted-foreground outline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-active:text-primary-foreground min-[365px]:text-[13px] sm:gap-2 sm:text-sm">
+                  {t[key]}
+                  <span className="min-w-5 rounded-full bg-current/10 px-1.5 py-0.5 text-[11px] font-bold tabular-nums sm:text-xs">{count}</span>
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+            {categories.length > 1 && (
+              <Select value={order} onValueChange={value => value && setOrders({ ...orders, [tab]: value })}
                 items={sorts.map(value => ({ value, label: t[value] }))}>
-                <SelectTrigger aria-label={t.sort} className="max-w-full gap-2 rounded-full bg-popover px-3 text-xs font-medium data-[size=default]:h-10">
-                  <ArrowDownUp className="size-3.5 text-primary" /><SelectValue />
+                <SelectTrigger disabled={active.length < 2} aria-label={t.sort} title={t[order]}
+                  className="shrink-0 gap-2 rounded-full bg-popover text-xs font-medium data-[size=default]:h-11 max-sm:w-11 max-sm:justify-center max-sm:px-0 sm:px-4 max-sm:[&>svg:last-child]:hidden">
+                  <ArrowDownUp className="size-4 text-primary" /><SelectValue className="max-sm:sr-only" />
                 </SelectTrigger>
                 <SelectContent align="end" className="min-w-40">
                   {sorts.map(key => <SelectItem key={key} value={key}>{t[key]}</SelectItem>)}
@@ -188,7 +214,7 @@ export function BudgetsClient({ monthLabel, currency, editable, categories }: {
               </Select>
             )}
           </div>
-          <div className={cn(panel, "divide-y")}>
+          <Tabs.Panel value="budgeted" className={cn(panel, "divide-y")}>
             {budgets.length === 0 && (
               <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
                 <Target className="size-14 rounded-full bg-primary/10 p-3 text-primary" />
@@ -199,45 +225,32 @@ export function BudgetsClient({ monthLabel, currency, editable, categories }: {
               <BudgetRow key={b.id} category={b} currency={currency}
                 onEdit={editable ? () => setSelected(b) : undefined} />
             ))}
-          </div>
-        </section>
-
-        {unbudgeted.length > 0 && (
-          <section className="min-w-0">
-            <h2 className="mb-3 flex min-h-10 items-center gap-2 text-lg font-semibold tracking-tight">
-              {t.notBudgeted}
-              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{unbudgeted.length}</span>
-            </h2>
-            <div className={cn(panel, "divide-y")}>
-              {unbudgetedSpent > 0 && (
-                <p className="flex flex-wrap items-center justify-between gap-1 bg-primary/5 px-4 py-3 text-sm">
-                  <span className="text-muted-foreground">{t.spent}</span>
-                  <bdi dir="ltr"><MoneyAmount cents={unbudgetedSpent} currency={currency} className="font-semibold tabular-nums" /></bdi>
-                </p>
-              )}
-              {unbudgeted.slice(0, expanded ? undefined : previewCount).map(c => (
-                <Tag key={c.id} aria-haspopup={editable ? "dialog" : undefined} onClick={editable ? () => setSelected(c) : undefined}
-                  className={cn("flex w-full items-center gap-3 px-4 py-3 text-start text-sm",
-                    editable && "group cursor-pointer hover:bg-primary/5 focus-visible:outline-primary focus-visible:-outline-offset-2")}>
-                  <CategoryIcon icon={c.icon} size="sm" className="rounded-xl" />
-                  <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
-                  {c.spentCents > 0 && <bdi dir="ltr" className="max-w-[45%] text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
-                    <MoneyAmount cents={c.spentCents} currency={currency} />
-                  </bdi>}
-                  {editable && <Plus aria-label={t.add} className="size-7 shrink-0 rounded-full bg-primary/10 p-1.5 text-primary group-hover:bg-primary group-hover:text-primary-foreground" />}
-                </Tag>
-              ))}
-              {unbudgeted.length > previewCount && (
-                <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}
-                  className="flex min-h-12 w-full items-center justify-center gap-1.5 text-sm font-semibold text-primary hover:bg-primary/5">
-                  {expanded ? dict.reports.showLess : fmt(t.showAll, { count: unbudgeted.length })}
-                  <ChevronDown className={cn("size-4", expanded && "rotate-180")} />
-                </button>
-              )}
-            </div>
-          </section>
-        )}
-      </div>
+          </Tabs.Panel>
+          <Tabs.Panel value="notBudgeted" className={cn(panel, "divide-y")}>
+            {unbudgeted.length === 0 && (
+              <p className="px-6 py-10 text-center text-sm text-muted-foreground">{t.allBudgeted}</p>
+            )}
+            {unbudgetedSpent > 0 && (
+              <p className="flex flex-wrap items-center justify-between gap-1 bg-primary/5 px-4 py-3 text-sm">
+                <span className="text-muted-foreground">{t.spent}</span>
+                <bdi dir="ltr"><MoneyAmount cents={unbudgetedSpent} currency={currency} className="font-semibold tabular-nums" /></bdi>
+              </p>
+            )}
+            {unbudgeted.map(c => (
+              <Tag key={c.id} aria-haspopup={editable ? "dialog" : undefined} onClick={editable ? () => setSelected(c) : undefined}
+                className={cn("flex w-full items-center gap-3 px-4 py-3 text-start text-sm",
+                  editable && "group cursor-pointer hover:bg-primary/5 focus-visible:outline-primary focus-visible:-outline-offset-2")}>
+                <CategoryIcon icon={c.icon} size="sm" className="rounded-xl" />
+                <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                {c.spentCents > 0 && <bdi dir="ltr" className="max-w-[45%] text-xs text-muted-foreground tabular-nums [overflow-wrap:anywhere]">
+                  <MoneyAmount cents={c.spentCents} currency={currency} />
+                </bdi>}
+                {editable && <Plus aria-label={t.add} className="size-7 shrink-0 rounded-full bg-primary/10 p-1.5 text-primary group-hover:bg-primary group-hover:text-primary-foreground" />}
+              </Tag>
+            ))}
+          </Tabs.Panel>
+        </Tabs.Root>
+      </DirectionProvider>
       {selected && editable && (
         <BudgetDialog initial={selected} categories={selected.limitCents === null ? unbudgeted : [selected]}
           currency={currency} onClose={() => setSelected(null)} />

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 306 220" fill="none">
+  <defs>
+    <linearGradient id="brass">
+      <stop stop-color="#798623"/><stop offset=".16" stop-color="#deed88"/><stop offset=".32" stop-color="#fcffd0"/><stop offset=".57" stop-color="#cded50"/><stop offset=".8" stop-color="#96ae13"/><stop offset="1" stop-color="#d1df66"/>
+    </linearGradient>
+    <linearGradient id="green" x2=".12" y2="1">
+      <stop stop-color="#efffc2"/><stop offset=".27" stop-color="#dbff53"/><stop offset=".63" stop-color="#b6ef23"/><stop offset="1" stop-color="#638a02"/>
+    </linearGradient>
+    <linearGradient id="jade">
+      <stop stop-color="#326747"/><stop offset=".28" stop-color="#67c483"/><stop offset=".41" stop-color="#439766"/><stop offset=".72" stop-color="#0c5837"/><stop offset="1" stop-color="#1d8853"/>
+    </linearGradient>
+    <linearGradient id="amber">
+      <stop stop-color="#ce7317"/><stop offset=".25" stop-color="#ffe690"/><stop offset=".5" stop-color="#ffc94c"/><stop offset=".85" stop-color="#ec9115"/><stop offset="1" stop-color="#f4b52b"/>
+    </linearGradient>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#fbffdf"/><stop offset=".38" stop-color="#e3f696"/><stop offset="1" stop-color="#95b924"/>
+    </linearGradient>
+    <g id="coin">
+      <path d="M-23 0v6a23 5 0 0 0 46 0V0" stroke="#604407" stroke-opacity=".4"/>
+      <ellipse rx="23" ry="5" stroke="#fff8c7" stroke-width="1.2" fill="#fff" fill-opacity=".32"/>
+      <path d="M-18 4v4m4-4v4m4-3v4m4-4v4m4-4v4m4-4v4m4-4v4m4-4v4m4-5v4m4-4v4" stroke="#512d00" opacity=".25"/>
+    </g>
+    <g id="pan">
+      <path d="M-48 0Q-43 29 0 29T48 0" fill="url(#jade)" stroke="#98d574"/>
+      <path d="M-46 3Q-24 18 46 4M-39 16Q0 36 39 16" stroke="#0b3b21" stroke-opacity=".45" stroke-width="2"/>
+      <path d="M-48 0Q0 15 48 0" stroke="#98ae31" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-48-2Q0 13 48-2" stroke="#ecffa1" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <path id="spark" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" fill="#eaff9a"/>
+  </defs>
+  <ellipse cx="153" cy="199" rx="85" ry="10" fill="#000" opacity=".22"/>
+  <path d="M88 184v8c0 19 130 19 130 0v-8" fill="url(#brass)"/>
+  <ellipse cx="153" cy="184" rx="65" ry="14" fill="#234e29" stroke="#edff8e" stroke-width="2"/>
+  <path d="M102 184v-5q0-6 10-8l27-8V32h28v131l27 8q10 2 10 8v5c0 12-102 12-102 0" fill="url(#jade)" stroke="#467c41"/>
+  <ellipse cx="153" cy="176" rx="44" ry="7" fill="#234c28" stroke="#7ab666"/>
+  <path d="M126 175l17-26V21q10-18 20 0v128l17 26q-27 9-54 0" fill="url(#brass)"/>
+  <path d="M140 149q13 4 26 0M137 155q16 5 32 0" stroke="#345c21" stroke-width="4" stroke-linecap="round"/>
+  <g transform="translate(62 45)">
+    <path d="M-46 72L0 0l46 72M0 0v77" stroke="#e2f09b" stroke-width="2.4"/>
+    <ellipse cy="72" rx="49" ry="8" fill="#376939" stroke="#ddee86"/>
+    <g fill="url(#brass)">
+      <use href="#coin" x="-10" y="64"/><use href="#coin" x="-10" y="55"/><use href="#coin" x="-10" y="46"/>
+      <use href="#coin" x="-10" y="37"/><use href="#coin" x="-10" y="28"/>
+    </g>
+    <g transform="translate(17 55) rotate(17)">
+      <circle r="22" cx="2" cy="2" fill="#698c0d"/><circle r="22" fill="url(#green)" stroke="#f6ffc1"/>
+      <circle r="16" stroke="#719814" stroke-width="2"/>
+      <path d="M0-8V8M-7 1L0 8 7 1" stroke="#517007" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <use href="#pan" y="72"/>
+  </g>
+  <g transform="translate(244 73)">
+    <path d="M-46 72L0 0l46 72M0 0v77" stroke="#f2df98" stroke-width="2.4"/>
+    <ellipse cy="72" rx="49" ry="8" fill="#376939" stroke="#ddee86"/>
+    <g fill="url(#amber)">
+      <use href="#coin" x="10" y="64"/><use href="#coin" x="10" y="55"/><use href="#coin" x="10" y="46"/>
+    </g>
+    <g transform="translate(-14 55) rotate(-18)">
+      <circle r="22" cx="2" cy="2" fill="#a56910"/><circle r="22" fill="url(#amber)" stroke="#fff2b7"/>
+      <circle r="16" stroke="#c1821c" stroke-width="2"/>
+      <path d="M0 8V-8M-7-1L0-8 7-1" stroke="#955319" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <use href="#pan" y="72"/>
+  </g>
+  <g transform="translate(153 59) rotate(8.75)">
+    <rect x="-98" y="-6" width="196" height="12" rx="6" fill="url(#beam)" stroke="#93a82c"/>
+    <circle cx="-92" r="9" fill="url(#green)"/><circle cx="92" r="9" fill="url(#green)"/>
+    <circle r="21" fill="url(#jade)" stroke="#e7ff88" stroke-width="3"/>
+    <circle r="12" fill="url(#green)"/><circle r="5" fill="#325d28"/>
+  </g>
+  <use href="#spark" x="212" y="26"/><use href="#spark" x="32" y="168"/><use href="#spark" x="284" y="64"/>
+</svg>

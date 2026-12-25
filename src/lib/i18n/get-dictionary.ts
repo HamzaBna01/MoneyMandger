@@ -16,5 +16,5 @@ export function getDictionary(locale: Locale): Promise<Dictionary> {
 
 /** Translate a (possibly seeded) category name; custom names fall back as-is. */
 export function tCategory(dict: Dictionary, name: string): string {
-  return (dict.categories as Record<string, string>)[name] ?? name;
+  return Object.hasOwn(dict.categories, name) ? (dict.categories as Record<string, string>)[name] : name;
 }

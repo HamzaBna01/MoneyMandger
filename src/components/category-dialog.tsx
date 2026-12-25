@@ -1,194 +1,168 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { useFormStatus } from "react-dom";
-import { Loader2, Trash2, Check } from "lucide-react";
+import { useActionState, useState, useTransition } from "react";
+import Link from "next/link";
+import { ArrowDownLeft, ArrowUpRight, Check, ChevronRight, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PICKABLE_ICONS, iconFor, toneFor } from "@/lib/categories";
-import { categoryKinds } from "@/lib/validations";
+import { CategoryIcon } from "@/components/category-icon";
+import { ICON_GROUPS, iconFor, toneFor, type CategoryKind } from "@/lib/categories";
 import { useDict } from "@/components/i18n-provider";
+import { tCategory } from "@/lib/i18n/get-dictionary";
+import { fmt } from "@/lib/i18n/interpolate";
 import { cn } from "@/lib/utils";
-import {
-  saveCategory,
-  deleteCategory,
-  type ActionState,
-} from "@/app/(dashboard)/categories/actions";
+import { saveCategory, deleteCategory, type ActionState } from "@/app/(dashboard)/categories/actions";
 
 export interface CategoryInitial {
   id?: string;
   name: string;
-  kind: "INCOME" | "EXPENSE";
+  kind: CategoryKind;
   icon: string;
 }
 
-function SubmitButton({ editing }: { editing: boolean }) {
-  const { pending } = useFormStatus();
-  const d = useDict().categoriesPage.dialog;
-  return (
-    <Button type="submit" disabled={pending}>
-      {pending && <Loader2 className="size-4 animate-spin" />}
-      {editing ? d.submitSave : d.submitAdd}
-    </Button>
-  );
-}
-
-export function CategoryDialog({
-  open,
-  onOpenChange,
-  initial,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  initial?: CategoryInitial | null;
+export function CategoryDialog({ initial, onClose, onSaved }: {
+  initial: CategoryInitial;
+  onClose: () => void;
+  onSaved: (kind: CategoryKind) => void;
 }) {
-  const [state, formAction] = useActionState<ActionState, FormData>(
-    saveCategory,
-    {}
-  );
-  const [deleting, startDelete] = useTransition();
-  const [kind, setKind] = useState<"INCOME" | "EXPENSE">("EXPENSE");
-  const [icon, setIcon] = useState("circle");
   const dict = useDict();
   const t = dict.categoriesPage;
   const d = t.dialog;
-
-  useEffect(() => {
-    if (open) {
-      setKind(initial?.kind ?? "EXPENSE");
-      setIcon(initial?.icon ?? "circle");
+  const { id } = initial;
+  const originalLabel = tCategory(dict, initial.name);
+  const [name, setName] = useState(originalLabel);
+  const [kind, setKind] = useState(initial.kind);
+  const [icon, setIcon] = useState(initial.icon);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, startDelete] = useTransition();
+  const [state, formAction, saving] = useActionState<ActionState, FormData>(async (prev, data) => {
+    // Keep the canonical name of a translated default when only its icon or type changed.
+    if (data.get("name") === originalLabel) data.set("name", initial.name);
+    const result = await saveCategory(prev, data);
+    if (result.ok) {
+      toast.success(id ? t.toast.updated : t.toast.added);
+      onSaved(kind);
+      onClose();
     }
-  }, [open, initial]);
+    return result;
+  }, {});
 
-  useEffect(() => {
-    if (state.ok) {
-      toast.success(initial?.id ? t.toast.updated : t.toast.added);
-      onOpenChange(false);
-    } else if (state.error) {
-      toast.error(state.error);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
-
-  const editing = !!initial?.id;
+  function remove(categoryId: string) {
+    startDelete(async () => {
+      const result = await deleteCategory(categoryId);
+      if (result.ok) {
+        toast.success(t.toast.deleted);
+        onClose();
+      } else {
+        toast.error(result.error ?? dict.common.couldNotDelete);
+      }
+    });
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editing ? d.editTitle : d.newTitle}</DialogTitle>
-          <DialogDescription>{d.description}</DialogDescription>
+    <Dialog open onOpenChange={open => { if (!open && !saving && !deleting) onClose(); }}>
+      <DialogContent className="max-h-[92dvh] gap-5 overflow-y-auto rounded-3xl p-5 sm:max-w-md sm:p-6 [&_[data-slot=dialog-close]]:end-3 [&_[data-slot=dialog-close]]:start-auto">
+        <DialogHeader className="pe-8">
+          <DialogTitle className="text-xl font-semibold leading-tight [overflow-wrap:anywhere]">
+            {confirming ? fmt(d.deleteTitle, { name: originalLabel }) : id ? d.editTitle : d.newTitle}
+          </DialogTitle>
+          <DialogDescription className={confirming ? "leading-relaxed" : "sr-only"}>
+            {confirming ? d.deleteHint : d.description}
+          </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="space-y-4">
-          {editing && <input type="hidden" name="id" value={initial!.id} />}
-          <input type="hidden" name="kind" value={kind} />
-          <input type="hidden" name="icon" value={icon} />
-
-          {/* Kind segmented control */}
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-            {categoryKinds.map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setKind(value)}
-                className={cn(
-                  "rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
-                  kind === value
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {t.kinds[value]}
-              </button>
-            ))}
+        {confirming && id ? (
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="outline" className="h-11 rounded-xl" onClick={() => setConfirming(false)} disabled={deleting}>
+              {dict.common.cancel}
+            </Button>
+            <Button variant="destructive" className="h-11 rounded-xl" onClick={() => remove(id)} disabled={deleting}>
+              {deleting && <Loader2 className="size-4 animate-spin" />}{dict.common.delete}
+            </Button>
           </div>
+        ) : (
+          <form action={formAction} className="space-y-5">
+            {id && <input type="hidden" name="id" value={id} />}
+            <input type="hidden" name="icon" value={icon} />
 
-          <div className="space-y-2">
-            <Label htmlFor="name">{d.name}</Label>
-            <Input
-              id="name"
-              name="name"
-              placeholder={d.namePlaceholder}
-              defaultValue={initial?.name ?? ""}
-              maxLength={40}
-              required
-            />
-          </div>
+            <div className="flex items-end gap-3">
+              <CategoryIcon key={icon} icon={icon} className="size-14 rounded-2xl motion-safe:animate-in motion-safe:zoom-in-75 [&>svg]:size-7" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Label htmlFor="name">{d.name}</Label>
+                <Input id="name" name="name" value={name} onChange={e => setName(e.target.value)}
+                  placeholder={d.namePlaceholder} maxLength={40} required className="h-12 rounded-xl px-3" />
+              </div>
+            </div>
 
-          <div className="space-y-2">
-            <Label>{d.icon}</Label>
-            <div className="grid grid-cols-6 gap-2 sm:grid-cols-8">
-              {PICKABLE_ICONS.map((key) => {
-                const Icon = iconFor(key);
-                const selected = icon === key;
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+              {(["EXPENSE", "INCOME"] as const).map(value => {
+                const Arrow = value === "EXPENSE" ? ArrowUpRight : ArrowDownLeft;
                 return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-label={key}
-                    aria-pressed={selected}
-                    onClick={() => setIcon(key)}
-                    className={cn(
-                      "relative flex aspect-square items-center justify-center rounded-lg transition-all",
-                      toneFor(key),
-                      selected
-                        ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
-                        : "opacity-80 hover:opacity-100"
-                    )}
-                  >
-                    <Icon className="size-5" />
-                    {selected && (
-                      <span className="absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                        <Check className="size-2.5" />
-                      </span>
-                    )}
-                  </button>
+                  <label key={value} className={cn(
+                    "flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-sm font-semibold has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                    kind === value ? "bg-popover text-foreground shadow-sm" : "text-muted-foreground"
+                  )}>
+                    <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
+                    <Arrow className={cn("size-4", value === "EXPENSE" ? "text-negative" : "text-positive-strong")} />
+                    {t.kinds[value]}
+                  </label>
                 );
               })}
             </div>
-          </div>
 
-          <DialogFooter showCloseButton>
-            {editing && (
-              <Button
-                type="button"
-                variant="destructive"
-                className="sm:me-auto"
-                disabled={deleting}
-                onClick={() => {
-                  startDelete(async () => {
-                    const res = await deleteCategory(initial!.id!);
-                    if (res.ok) {
-                      toast.success(t.toast.deleted);
-                      onOpenChange(false);
-                    } else {
-                      toast.error(res.error ?? dict.common.couldNotDelete);
-                    }
-                  });
-                }}
-              >
-                {deleting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Trash2 className="size-4" />
-                )}
-                {dict.common.delete}
-              </Button>
+            <fieldset className="min-w-0">
+              <legend className="mb-2 font-medium">{d.icon}</legend>
+              <div className="max-h-[min(34dvh,17rem)] space-y-4 overflow-y-auto overscroll-contain rounded-2xl border bg-muted/25 p-3">
+                {ICON_GROUPS.map(group => (
+                  <div key={group.label}>
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">{d.groups[group.label]}</p>
+                    <div className="grid grid-cols-4 gap-2.5 min-[355px]:grid-cols-5 sm:grid-cols-7">
+                      {group.icons.map(key => {
+                        const Icon = iconFor(key);
+                        return (
+                          <label key={key} className={cn(
+                            "relative grid aspect-square cursor-pointer place-items-center rounded-xl transition-transform hover:scale-105 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring",
+                            toneFor(key), icon === key && "ring-2 ring-primary ring-offset-2 ring-offset-popover"
+                          )}>
+                            <input type="radio" name="icon-choice" checked={key === icon} aria-label={key.replaceAll("-", " ")}
+                              onChange={() => setIcon(key)} className="sr-only" />
+                            <Icon className="size-5" />
+                            {icon === key && (
+                              <span className="absolute -end-1 -top-1 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
+                                <Check className="size-3" strokeWidth={3} />
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+            {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+            {id && (
+              <Link href={{ pathname: "/transactions", query: { categoryId: id } }} prefetch={false}
+                className="flex min-h-9 items-center justify-between text-sm font-semibold text-primary hover:underline">
+                {d.viewTransactions}<ChevronRight className="size-4 rtl:rotate-180" />
+              </Link>
             )}
-            <SubmitButton editing={editing} />
-          </DialogFooter>
-        </form>
+            <div className="flex gap-3">
+              {id && (
+                <Button type="button" variant="destructive" className="size-12 rounded-xl" disabled={saving}
+                  aria-label={dict.common.delete} title={dict.common.delete} onClick={() => setConfirming(true)}>
+                  <Trash2 className="size-4.5" />
+                </Button>
+              )}
+              <Button type="submit" disabled={saving} className="h-12 min-w-0 flex-1 rounded-xl px-2 font-semibold whitespace-normal">
+                {saving && <Loader2 className="size-4 animate-spin" />}{id ? d.submitSave : d.submitAdd}
+              </Button>
+            </div>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

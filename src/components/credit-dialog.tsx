@@ -1,137 +1,228 @@
 "use client";
 
-import { MoneyInput } from "@/components/money-visibility";
-import { useActionState, useEffect, useState } from "react";
-import { useFormStatus } from "react-dom";
-import { Loader2 } from "lucide-react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { ArrowDownLeft, ArrowUpRight, History, Loader2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MoneyAmount, MoneyInput } from "@/components/money-visibility";
 import { useDict } from "@/components/i18n-provider";
-import { saveCredit, type ActionState } from "@/app/(dashboard)/credits/actions";
+import { centsToInput, parseToCents } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { saveCredit, addPayment, deleteCredit, getCreditPayments } from "@/app/(dashboard)/credits/actions";
+import type { CreditView } from "./credits-client";
 
-export interface CreditInitial {
-  id?: string;
-  contactName: string;
-  direction: "LENT" | "BORROWED";
-  description: string;
-  total: string;
-  dueDate: string;
-}
+export type CreditMode = "edit" | "payment" | "details";
 
-function SubmitButton({ editing }: { editing: boolean }) {
-  const { pending } = useFormStatus();
-  const d = useDict().credits.dialog;
+function PaymentHistory({ credit }: { credit: CreditView }) {
+  const dict = useDict();
+  const t = dict.credits;
+  const [payments, setPayments] = useState<Awaited<ReturnType<typeof getCreditPayments>>>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getCreditPayments(credit.id).then(
+      result => { if (active) setPayments(result); },
+      () => { if (active) setFailed(true); }
+    );
+    return () => { active = false; };
+  }, [credit.id]);
+
   return (
-    <Button type="submit" disabled={pending}>
-      {pending && <Loader2 className="size-4 animate-spin" />}
-      {editing ? d.submitSave : d.submitAdd}
-    </Button>
+    <section>
+      <h3 className="mb-2 flex items-center gap-2 font-semibold"><History className="size-4 text-primary" />{t.history}</h3>
+      {failed ? <p role="alert">{t.historyFailed}</p> : !payments ? (
+        <p role="status" className="py-2 text-sm text-muted-foreground">{dict.common.loading}…</p>
+      ) : payments.length === 0 ? (
+        <p className="py-2 text-sm text-muted-foreground">{t.noPayments}</p>
+      ) : (
+        <ul className="max-h-56 divide-y overflow-y-auto overscroll-contain">
+          {payments.map(payment => (
+            <li key={payment.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0 text-xs text-muted-foreground">
+                {payment.date}
+                {payment.note && <p dir="auto" className="mt-1 text-sm text-foreground [overflow-wrap:anywhere]">{payment.note}</p>}
+              </div>
+              <bdi dir="ltr" className="font-semibold tabular-nums"><MoneyAmount cents={payment.amountCents} currency={credit.currency} /></bdi>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
-export function CreditDialog({
-  open,
-  onOpenChange,
-  initial,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  initial?: CreditInitial | null;
+export function CreditDialog({ mode: initialMode, credit, currency, editable, onClose, onSaved }: {
+  mode: CreditMode;
+  credit?: CreditView;
+  currency: string;
+  editable: boolean;
+  onClose: () => void;
+  onSaved: (settled: boolean) => void;
 }) {
-  const [state, formAction] = useActionState<ActionState, FormData>(saveCredit, {});
-  const [direction, setDirection] = useState<"LENT" | "BORROWED">("LENT");
   const dict = useDict();
   const t = dict.credits;
   const d = t.dialog;
+  const [mode, setMode] = useState<CreditMode | "delete">(initialMode);
+  const [direction, setDirection] = useState(credit?.direction ?? "LENT");
+  const [payment, setPayment] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const remaining = credit ? credit.totalCents - credit.paidCents : 0;
 
-  useEffect(() => {
-    if (open) {
-      setDirection(initial?.direction ?? "LENT");
-    }
-  }, [open, initial]);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending || !editable) return;
+    const data = new FormData(event.currentTarget);
+    const amount = parseToCents(String(data.get(mode === "payment" ? "amount" : "total")));
+    setError("");
+    if (mode === "payment" && amount > remaining) return setError(t.exceeds);
+    if (mode === "edit" && credit && amount < credit.paidCents) return setError(t.belowPaid);
 
-  useEffect(() => {
-    if (state.ok) {
-      toast.success(initial?.id ? t.toast.updated : t.toast.added);
-      onOpenChange(false);
-    } else if (state.error) {
-      toast.error(state.error);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+    start(async () => {
+      try {
+        if (mode === "delete" && credit) {
+          const result = await deleteCredit(credit.id);
+          if (!result.ok) return setError(result.error ?? dict.common.couldNotDelete);
+          toast.success(t.toast.deleted);
+        } else if (mode === "payment" && credit) {
+          const result = await addPayment(credit.id, payment, String(data.get("note") ?? ""));
+          if (!result.ok) return setError(result.error ?? t.toast.paymentFailed);
+          toast.success(t.toast.paymentAdded);
+        } else if (mode === "edit") {
+          const result = await saveCredit({}, data);
+          if (!result.ok) return setError(result.error ?? dict.common.couldNotUpdate);
+          toast.success(credit ? t.toast.updated : t.toast.added);
+        }
+        // Commit the dialog and filter change with the refreshed server list.
+        start(() => {
+          if (mode === "payment") onSaved(amount === remaining);
+          if (mode === "edit") onSaved(amount === credit?.paidCents);
+          onClose();
+        });
+      } catch {
+        setError(dict.common.couldNotUpdate);
+      }
+    });
+  }
 
-  const editing = !!initial?.id;
-
+  const title = {
+    edit: credit ? d.editTitle : d.newTitle,
+    details: t.details,
+    payment: t.recordPayment,
+    delete: t.deleteTitle,
+  }[mode];
+  const field = "h-12 rounded-xl px-3";
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editing ? d.editTitle : d.newTitle}</DialogTitle>
-          <DialogDescription>{d.description}</DialogDescription>
+    <Dialog open onOpenChange={open => { if (!open && !pending) onClose(); }}>
+      <DialogContent className="max-h-[92dvh] gap-5 overflow-y-auto rounded-3xl p-5 sm:max-w-md sm:p-6">
+        <DialogHeader className="px-6 text-center">
+          <DialogTitle className="text-xl leading-snug font-semibold">{title}</DialogTitle>
+          <DialogDescription className={mode === "details" ? "sr-only" : "leading-relaxed"}>
+            {mode === "delete" ? t.deleteHint : mode === "payment" ? t.trackingOnly : d.description}
+          </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="space-y-4">
-          {editing && <input type="hidden" name="id" value={initial!.id} />}
-          <div className="space-y-2">
-            <Label htmlFor="contactName">{d.contact}</Label>
-            <Input id="contactName" name="contactName" defaultValue={initial?.contactName ?? ""} required />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>{d.direction}</Label>
-              <Select name="direction" value={direction} onValueChange={(v) => setDirection(v as "LENT" | "BORROWED")}
-                items={[
-                  { value: "LENT", label: t.direction.lent },
-                  { value: "BORROWED", label: t.direction.borrowed },
-                ]}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={d.direction} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="LENT">{t.direction.lent}</SelectItem>
-                  <SelectItem value="BORROWED">{t.direction.borrowed}</SelectItem>
-                </SelectContent>
-              </Select>
+        {credit && mode !== "edit" && (
+          <div className="space-y-3 rounded-2xl border bg-muted/50 p-4">
+            <div className="space-y-1 [overflow-wrap:anywhere]">
+              <p dir="auto" className="text-base font-semibold">{credit.contactName}</p>
+              <p className="text-xs text-muted-foreground">
+                {credit.direction === "LENT" ? t.direction.lent : t.direction.borrowed}
+                {credit.dueLabel && <> · {t.due} {credit.dueLabel}</>}
+              </p>
+              {credit.description && <p dir="auto" className="pt-1">{credit.description}</p>}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="total">{d.amount}</Label>
-              <MoneyInput id="total" name="total" defaultValue={initial?.total ?? "0"} required />
+            <dl className="space-y-2 border-t pt-3">
+              {([["total", credit.totalCents], ["paid", credit.paidCents], ["remaining", remaining]] as const).map(([key, cents]) => (
+                <div key={key} className="flex flex-wrap justify-between gap-1 text-sm last:font-semibold">
+                  <dt>{t[key]}</dt>
+                  <dd dir="ltr" className="tabular-nums"><MoneyAmount cents={cents} currency={currency} /></dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+
+        {mode === "details" && credit ? (
+          <>
+            <PaymentHistory credit={credit} />
+            {editable && (
+              <div className="flex flex-wrap gap-2">
+                <Button variant="destructive" className="size-11 rounded-xl" aria-label={dict.common.delete}
+                  title={dict.common.delete} onClick={() => setMode("delete")}><Trash2 /></Button>
+                <Button variant="outline" className="h-11 flex-1 rounded-xl" onClick={() => setMode("edit")}><Pencil />{t.edit}</Button>
+                {remaining > 0 && <Button className="h-11 flex-auto rounded-xl" onClick={() => setMode("payment")}>{t.recordPayment}</Button>}
+              </div>
+            )}
+          </>
+        ) : editable && (
+          <form key={mode} onSubmit={submit} className="space-y-4">
+            {mode === "edit" && (
+              <>
+                {credit && <input type="hidden" name="id" value={credit.id} />}
+                <fieldset aria-label={d.direction} className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+                  {(["LENT", "BORROWED"] as const).map(value => {
+                    const lent = value === "LENT";
+                    const Arrow = lent ? ArrowDownLeft : ArrowUpRight;
+                    return (
+                      <label key={value} className={cn("flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                        direction === value ? "bg-popover shadow-sm" : "text-muted-foreground")}>
+                        <input type="radio" name="direction" className="sr-only" value={value} checked={direction === value} onChange={() => setDirection(value)} />
+                        <Arrow className={cn("size-4", lent ? "text-primary" : "text-warning")} />
+                        {lent ? t.direction.lent : t.direction.borrowed}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <div className="space-y-2">
+                  <Label htmlFor="contactName">{d.contact}</Label>
+                  <Input id="contactName" name="contactName" defaultValue={credit?.contactName} className={field} required />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="min-w-0 space-y-2">
+                    <Label htmlFor="total">{d.amount} ({currency})</Label>
+                    <MoneyInput id="total" name="total" className={field} defaultValue={credit ? centsToInput(credit.totalCents) : ""} required />
+                  </div>
+                  <div className="min-w-0 space-y-2">
+                    <Label htmlFor="dueDate">{d.dueDate}</Label>
+                    <Input id="dueDate" name="dueDate" className={field} type="date" defaultValue={credit?.dueDate} />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="description">{d.descriptionLabel}</Label>
+                  <Input id="description" name="description" className={field} maxLength={280} defaultValue={credit?.description ?? ""} />
+                </div>
+              </>
+            )}
+            {mode === "payment" && (
+              <>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <Label htmlFor="amount">{d.amount} ({currency})</Label>
+                    <Button type="button" variant="link" className="px-0 text-xs" onClick={() => setPayment(centsToInput(remaining))}>{t.fullBalance}</Button>
+                  </div>
+                  <MoneyInput id="amount" name="amount" className={field} required value={payment} onChange={e => setPayment(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="note">{t.note} ({dict.common.optional})</Label>
+                  <Input id="note" name="note" className={field} maxLength={280} />
+                </div>
+              </>
+            )}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <div className="flex gap-3 pt-1">
+              {mode === "delete" && <Button type="button" variant="outline" className="h-12 flex-1 rounded-xl" disabled={pending}
+                onClick={() => { setError(""); setMode("details"); }}>{dict.common.cancel}</Button>}
+              <Button type="submit" variant={mode === "delete" ? "destructive" : "default"} disabled={pending} className="h-12 flex-1 rounded-xl font-semibold">
+                {pending && <Loader2 className="animate-spin" />}
+                {mode === "delete" ? dict.common.delete : mode === "payment" ? t.recordPayment : credit ? d.submitSave : d.submitAdd}
+              </Button>
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="description">{d.descriptionLabel}</Label>
-            <Input id="description" name="description" defaultValue={initial?.description ?? ""} />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="dueDate">{d.dueDate}</Label>
-            <Input id="dueDate" name="dueDate" type="date" defaultValue={initial?.dueDate ?? ""} />
-          </div>
-
-          <DialogFooter showCloseButton>
-            <SubmitButton editing={editing} />
-          </DialogFooter>
-        </form>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
