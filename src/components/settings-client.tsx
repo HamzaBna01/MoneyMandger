@@ -1,11 +1,11 @@
 "use client";
 
 import { MoneyInput } from "@/components/money-visibility";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import Link from "next/link";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { InstallApp } from "@/components/install-app";
-import { Loader2, UserPlus, Trash2, Wallet, Coins, Tags } from "lucide-react";
+import { Loader2, UserPlus, Trash2, Eye, EyeOff, Coins, House, Users, LockKeyhole, UserRound, ChevronRight, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { GoogleButton } from "./google-button";
 import { connectGoogleAction } from "@/app/(auth)/actions";
@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ProfileAvatar } from "./profile-avatar";
+import { PhotoPicker, type PhotoEdit } from "./photo-picker";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -39,6 +41,7 @@ const ROLE_VALUES = ["OWNER", "MEMBER", "VIEWER"] as const;
 
 export interface MemberView {
   membershipId: string;
+  photo: string | null;
   name: string;
   email: string;
   role: "OWNER" | "MEMBER" | "VIEWER";
@@ -54,22 +57,10 @@ function SaveButton({ label }: { label?: string }) {
   const { pending } = useFormStatus();
   const fallback = useDict().common.saveChanges;
   return (
-    <Button type="submit" disabled={pending}>
+    <Button className="h-11 w-full rounded-full px-6 font-semibold sm:w-auto" type="submit" disabled={pending}>
       {pending && <Loader2 className="size-4 animate-spin" />}
       {label ?? fallback}
     </Button>
-  );
-}
-
-function initials(name: string) {
-  return (
-    name
-      .split(" ")
-      .map((p) => p[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "?"
   );
 }
 
@@ -89,46 +80,47 @@ export function SettingsClient({
   invites: InviteView[];
 }) {
   const t = useDict().settings;
+  const [personal, setPersonal] = useState(true);
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t.subtitle}</p>
+    <div className="mx-auto max-w-5xl space-y-3 pb-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0 [&_[data-slot=card]]:rounded-3xl [&_[data-slot=card]]:bg-popover/95 [&_[data-slot=card]]:shadow-sm sm:[&_[data-slot=card]]:[--card-spacing:1.5rem] [&_[data-slot=card-title]]:font-semibold [&_input]:min-w-0 [&_input]:rounded-xl [&_input]:bg-background/65 [&_input:not([type=hidden])]:h-11">
+      <header className="flex flex-col justify-between gap-2 sm:gap-4 lg:flex-row lg:items-center">
+        <div>
+          <h1 className="text-[1.75rem] font-bold tracking-tight sm:text-3xl">{t.title}</h1>
+          <p className="hidden text-sm text-muted-foreground sm:block">{t.subtitle}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-1 rounded-full border bg-muted/80 p-1 lg:min-w-80">
+          {[t.yourProfile, t.household].map((label, index) => {
+            const Icon = index ? House : UserRound;
+            const active = personal === (index === 0);
+            return (
+              <button key={label} type="button" aria-pressed={active} onClick={() => setPersonal(index === 0)}
+                className={cn("flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold transition-colors",
+                  active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                <Icon className="size-4 shrink-0" />{label}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      <div hidden={!personal}>
+        <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-6">
+          <ProfileCard profile={profile} />
+          <div className="min-w-0 space-y-3">
+            <ChangePasswordCard email={profile.email} />
+            <InstallApp placement="settings" />
+          </div>
+        </div>
       </div>
-      <InstallApp placement="settings" />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <HouseholdCard household={household} disabled={!isOwner} />
-        <ProfileCard profile={profile} />
+      <div hidden={personal}>
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <div className="min-w-0 space-y-5">
+            <HouseholdCard household={household} disabled={!isOwner} />
+            <SavingsGoalCard goal={savingsGoal} disabled={!isOwner} />
+          </div>
+          <MembersCard isOwner={isOwner} members={members} invites={invites} />
+        </div>
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ChangePasswordCard />
-      </div>
-
-      <SavingsGoalCard goal={savingsGoal} disabled={!isOwner} />
-
-      <MembersCard
-        isOwner={isOwner}
-        members={members}
-        invites={invites}
-      />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t.accounts}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button variant="outline" nativeButton={false} render={<Link href="/accounts" />}>
-            <Wallet className="size-4" />
-            {t.manageAccounts}
-          </Button>
-          <Button variant="outline" nativeButton={false} render={<Link href="/categories" />}>
-            <Tags className="size-4" />
-            {t.manageCategories}
-          </Button>
-        </CardContent>
-      </Card>
     </div>
   );
 }
@@ -143,15 +135,6 @@ function HouseholdCard({
   const [state, action] = useActionState<ActionState, FormData>(updateHousehold, {});
   const t = useDict().settings;
 
-  // Controlled so revalidation after a save can refresh the values without
-  // tripping Base UI's "uncontrolled defaultValue changed" warning.
-  const [name, setName] = useState(household.name);
-  const [currency, setCurrency] = useState(household.baseCurrency);
-  useEffect(() => {
-    setName(household.name);
-    setCurrency(household.baseCurrency);
-  }, [household.name, household.baseCurrency]);
-
   useEffect(() => {
     if (state.message) toast.success(state.message);
     else if (state.error) toast.error(state.error);
@@ -160,17 +143,16 @@ function HouseholdCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t.household}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><House className="size-5 text-primary" />{t.household}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={action} className="space-y-4">
+        <form key={JSON.stringify(household)} action={action} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="hh-name">{t.name}</Label>
             <Input
               id="hh-name"
               name="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              defaultValue={household.name}
               disabled={disabled}
               required
             />
@@ -180,8 +162,7 @@ function HouseholdCard({
             <Input
               id="hh-cur"
               name="baseCurrency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
+              defaultValue={household.baseCurrency}
               disabled={disabled}
               maxLength={8}
               required
@@ -212,15 +193,6 @@ function SavingsGoalCard({
   );
   const t = useDict().settings.savingsGoal;
 
-  // Controlled so the values can be refreshed after a save (revalidate) without
-  // tripping Base UI's "uncontrolled defaultValue changed" warning.
-  const [amount, setAmount] = useState(goal.amount);
-  const [deadline, setDeadline] = useState(goal.deadline);
-  useEffect(() => {
-    setAmount(goal.amount);
-    setDeadline(goal.deadline);
-  }, [goal.amount, goal.deadline]);
-
   useEffect(() => {
     if (state.message) toast.success(state.message);
     else if (state.error) toast.error(state.error);
@@ -235,15 +207,14 @@ function SavingsGoalCard({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={action} className="space-y-4">
+        <form key={JSON.stringify(goal)} action={action} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="sg-amount">{t.target}</Label>
               <MoneyInput
                 id="sg-amount"
                 name="amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                defaultValue={goal.amount}
                 placeholder={t.targetPlaceholder}
                 disabled={disabled}
               />
@@ -254,8 +225,7 @@ function SavingsGoalCard({
                 id="sg-deadline"
                 name="deadline"
                 type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
+                defaultValue={goal.deadline}
                 disabled={disabled}
               />
             </div>
@@ -273,6 +243,8 @@ function SavingsGoalCard({
 }
 
 type ProfileView = {
+  photo: string | null;
+  role: MemberView["role"];
   name: string;
   email: string;
   googleEnabled: boolean;
@@ -281,41 +253,52 @@ type ProfileView = {
 };
 
 function ProfileCard({ profile }: { profile: ProfileView }) {
-  const auth = useDict().auth;
-  const [state, action] = useActionState<ActionState, FormData>(updateProfile, {});
+  const { auth, common } = useDict();
   const t = useDict().settings;
-
-  // Controlled so a post-save revalidation can refresh the value cleanly.
   const [name, setName] = useState(profile.name);
-  useEffect(() => setName(profile.name), [profile.name]);
-
-  useEffect(() => {
-    if (state.message) toast.success(state.message);
-    else if (state.error) toast.error(state.error);
-  }, [state]);
+  const [edit, setEdit] = useState<PhotoEdit>();
+  const [state, action, pending] = useActionState(async (prev: ActionState, form: FormData) => {
+    if (edit) form.set("photo", edit.file);
+    if (edit === null) form.set("removePhoto", "1");
+    const result = await updateProfile(prev, form);
+    if (result.ok) {
+      setEdit(undefined);
+      setName(name.trim());
+      toast.success(result.message);
+    }
+    return result;
+  }, {});
+  const photo = edit === undefined ? profile.photo : edit?.preview ?? null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t.yourProfile}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={action} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="p-name">{t.name}</Label>
-            <Input
-              id="p-name"
-              name="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="p-email">{t.email}</Label>
-            <Input id="p-email" value={profile.email} disabled readOnly />
-          </div>
-          <SaveButton />
+    <Card className="gap-0 pt-0">
+      <div className="relative isolate overflow-hidden bg-linear-to-br from-[#23432b] to-[#0a2019] px-4 pt-3 pb-12 text-white sm:px-5 sm:pt-5 sm:pb-16">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(ellipse_at_85%_160%,transparent_0_12px,#ddff7d22_13px,transparent_14px_20px),radial-gradient(ellipse_at_85%_95%,#8da93360,transparent_70%)] rtl:-scale-x-100" />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">{t.yourProfile}</h2>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#e4ffa3] ring-1 ring-white/20">{t.roles[profile.role]}</span>
+        </div>
+      </div>
+      <CardContent className="relative -mt-12">
+        <form action={action}>
+          <fieldset disabled={pending} className="min-w-0 space-y-3 sm:space-y-5">
+            <PhotoPicker name={name} photo={photo} onChange={setEdit} />
+            <div className="space-y-2">
+              <Label htmlFor="p-name">{t.name}</Label>
+              <Input id="p-name" name="name" value={name} onChange={e => setName(e.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="p-email">{t.email}</Label>
+              <div className="relative">
+                <Mail className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input className="ps-10 text-muted-foreground" id="p-email" value={profile.email} readOnly />
+              </div>
+            </div>
+            {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+            <Button type="submit" className="h-11 w-full rounded-full font-semibold" disabled={pending}>
+              {pending && <Loader2 className="animate-spin" />}{common.saveChanges}
+            </Button>
+          </fieldset>
         </form>
         {profile.googleEnabled && (
           <div className="mt-4 space-y-2 border-t pt-4">
@@ -332,67 +315,68 @@ function ProfileCard({ profile }: { profile: ProfileView }) {
   );
 }
 
-function ChangePasswordCard() {
-  const [state, action] = useActionState<ActionState, FormData>(
-    changePassword,
-    {}
-  );
-  const t = useDict().settings;
-  const formRef = useRef<HTMLFormElement>(null);
+function ChangePasswordCard({ email }: { email: string }) {
+  const { settings, common, auth } = useDict();
+  const t = settings.password;
+  const [open, setOpen] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (state.message) {
-      toast.success(state.message);
-      formRef.current?.reset();
-    } else if (state.error) {
-      toast.error(state.error);
-    }
-  }, [state]);
+  function close() {
+    setOpen(false);
+    setVisible(false);
+    setError("");
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t.password.title}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} action={action} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="pw-current">{t.password.current}</Label>
-            <Input
-              id="pw-current"
-              name="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pw-new">{t.password.new}</Label>
-            <Input
-              id="pw-new"
-              name="newPassword"
-              type="password"
-              autoComplete="new-password"
-              minLength={6}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pw-confirm">{t.password.confirm}</Label>
-            <Input
-              id="pw-confirm"
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              minLength={6}
-              required
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">{t.password.hint}</p>
-          <SaveButton label={t.password.save} />
+    <Dialog open={open} onOpenChange={value => { if (!value && !pending) close(); }}>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-popover/95 p-3 text-start font-semibold sm:p-4 shadow-sm transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring">
+        <LockKeyhole className="size-11 shrink-0 rounded-xl bg-primary/10 p-3 text-primary" />
+        {t.save}
+        <ChevronRight className="ms-auto size-5 shrink-0 text-muted-foreground rtl:rotate-180" />
+      </button>
+      <DialogContent className="max-h-[92dvh] gap-3 overflow-y-auto rounded-3xl p-5 sm:max-w-sm sm:p-6">
+        <DialogTitle className="pe-7 text-xl font-bold">{t.save}</DialogTitle>
+        <DialogDescription>{t.hint}</DialogDescription>
+        <form className="space-y-4" onSubmit={event => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          setError("");
+          startTransition(async () => {
+            const result = await changePassword({}, data).catch(() => ({ ok: false, error: common.couldNotUpdate }));
+            if (!result.ok) return setError(result.error ?? common.couldNotUpdate);
+            toast.success(settings.toast.passwordChanged);
+            close();
+          });
+        }}>
+          <input type="hidden" name="username" autoComplete="username" value={email} />
+          {[
+            { id: "pw-current", name: "currentPassword", label: t.current },
+            { id: "pw-new", name: "newPassword", label: t.new },
+            { id: "pw-confirm", name: "confirmPassword", label: t.confirm },
+          ].map(({ id, name, label }) => (
+            <div key={id} className="space-y-2">
+              <Label htmlFor={id}>{label}</Label>
+              <Input id={id} name={name} type={visible ? "text" : "password"} required
+                className="h-11 rounded-xl bg-background/65" disabled={pending}
+                autoComplete={id === "pw-current" ? "current-password" : "new-password"}
+                minLength={id === "pw-current" ? undefined : 6} />
+            </div>
+          ))}
+          <button type="button" className="flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-primary"
+            onClick={() => setVisible(!visible)}>
+            {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            {visible ? auth.hidePassword : auth.showPassword}
+          </button>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <Button type="submit" disabled={pending} className="h-11 w-full rounded-full font-semibold">
+            {pending && <Loader2 className="animate-spin" />}{t.save}
+          </Button>
         </form>
-      </CardContent>
-    </Card>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -443,18 +427,14 @@ function MembersCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t.members}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Users className="size-5 text-primary" />{t.members}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="divide-y">
           {members.map((m) => (
-            <div key={m.membershipId} className="flex items-center gap-3 py-3 first:pt-0">
-              <Avatar className="size-9">
-                <AvatarFallback className="bg-primary/15 text-xs font-medium text-primary">
-                  {initials(m.name)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
+            <div key={m.membershipId} className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
+              <ProfileAvatar photo={m.photo} name={m.name} className="size-10" />
+              <div className="min-w-28 flex-1">
                 <p className="truncate text-sm font-medium">
                   {m.name}
                   {m.isSelf && (
@@ -464,7 +444,7 @@ function MembersCard({
                 <p className="truncate text-xs text-muted-foreground">{m.email}</p>
               </div>
               {isOwner ? (
-                <div className="flex items-center gap-2">
+                <div className="ms-auto flex items-center gap-2">
                   <Select
                     value={m.role}
                     onValueChange={(v) =>
@@ -583,7 +563,7 @@ function InviteButton() {
   const { pending } = useFormStatus();
   const t = useDict().settings;
   return (
-    <Button type="submit" disabled={pending}>
+    <Button className="h-11 w-full rounded-full px-6 font-semibold sm:w-auto" type="submit" disabled={pending}>
       {pending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
       {t.invite}
     </Button>

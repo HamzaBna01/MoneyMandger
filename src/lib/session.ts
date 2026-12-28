@@ -19,15 +19,15 @@ export const requireSession = cache(async function requireSession() {
 export const requireHousehold = cache(async function requireHousehold() {
   const session = await requireSession();
   // Keep the permission check live, but fetch the household in the same round trip.
-  type MembershipRow = Household & { role: Role; authVersion: number };
+  type MembershipRow = Household & { role: Role; authVersion: number; userName: string };
   const started = performance.now();
   const [membership] = process.env.DATABASE_URL?.startsWith("mysql://")
     ? await prisma.$queryRaw<MembershipRow[]>`
-        SELECT h.*, m.role, u.authVersion FROM Membership m JOIN Household h ON h.id = m.householdId
+        SELECT h.*, m.role, u.name AS userName, u.authVersion FROM Membership m JOIN Household h ON h.id = m.householdId
         JOIN User u ON u.id = m.userId
         WHERE m.userId = ${session.user.id} LIMIT 1`
     : await prisma.$queryRaw<MembershipRow[]>`
-        SELECT h.*, m.role::text AS role, u."authVersion" FROM "Membership" m JOIN "Household" h ON h.id = m."householdId"
+        SELECT h.*, m.role::text AS role, u.name AS "userName", u."authVersion" FROM "Membership" m JOIN "Household" h ON h.id = m."householdId"
         JOIN "User" u ON u.id = m."userId"
         WHERE m."userId" = ${session.user.id} LIMIT 1`;
   const elapsed = Math.round(performance.now() - started);
@@ -35,11 +35,11 @@ export const requireHousehold = cache(async function requireHousehold() {
     console.warn("Slow household lookup", { ms: elapsed, region: process.env.VERCEL_REGION });
   }
   if (!membership) redirect("/login?expired=1");
-  const { role, authVersion, ...household } = membership;
+  const { role, authVersion, userName, ...household } = membership;
   if (session.user.authVersion !== authVersion) redirect("/login?expired=1");
   return {
     userId: session.user.id,
-    userName: session.user.name ?? "",
+    userName,
     userEmail: session.user.email ?? "",
     householdId: household.id,
     household,

@@ -6,22 +6,10 @@ import { usePathname } from "next/navigation";
 import { Plus, LogOut, Ellipsis } from "lucide-react";
 import { MOBILE_NAV_ITEMS, MOBILE_MORE_ITEMS } from "@/lib/nav";
 import { useDict } from "@/components/i18n-provider";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ProfileAvatar } from "./profile-avatar";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/app/(dashboard)/actions";
-
-function initials(name: string) {
-  return (
-    name
-      .split(" ")
-      .map((p) => p[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "?"
-  );
-}
 
 // Dock slots, start to end: Home · Activity · "+" · Accounts · More.
 const SLOT_COUNT = 5;
@@ -33,10 +21,12 @@ const SLOT_COUNT = 5;
 export function BottomNav({
   userName,
   userEmail,
+  photo,
   householdName,
 }: {
   userName?: string;
   userEmail?: string;
+  photo?: string | null;
   householdName?: string;
 } = {}) {
   const pathname = usePathname();
@@ -117,11 +107,7 @@ export function BottomNav({
 
           {userName && (
             <div className="sheet-tile flex items-center gap-3 rounded-2xl border bg-card p-3" style={{ "--i": 0 } as React.CSSProperties}>
-              <Avatar className="size-11">
-                <AvatarFallback className="bg-primary/15 text-sm font-bold text-primary">
-                  {initials(userName)}
-                </AvatarFallback>
-              </Avatar>
+              <ProfileAvatar name={userName} photo={photo} className="size-11" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{userName}</p>
                 <p className="truncate text-xs text-muted-foreground">

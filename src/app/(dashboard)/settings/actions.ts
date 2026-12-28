@@ -1,5 +1,6 @@
 "use server";
 
+import { thumbnail } from "@/lib/profile-photo";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -139,12 +140,19 @@ export async function updateProfile(
     return { error: parsed.error.issues[0]?.message ?? t.errors.invalidInput };
   }
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: { name: parsed.data.name },
+  const file = formData.get("photo");
+  const data = file instanceof File ? await thumbnail(file) : null;
+  if (file !== null && !data) return { error: t.photo.invalid };
+  await prisma.$transaction(async tx => {
+    await tx.user.update({ where: { id: userId }, data: { name: parsed.data.name } });
+    if (data) {
+      await tx.profilePhoto.upsert({ where: { userId }, create: { userId, data }, update: { data } });
+    } else if (formData.get("removePhoto") === "1") {
+      await tx.profilePhoto.deleteMany({ where: { userId } });
+    }
   });
 
-  revalidatePath("/settings");
+  revalidatePath("/", "layout");
   return { ok: true, message: t.toast.profileSaved };
 }
 

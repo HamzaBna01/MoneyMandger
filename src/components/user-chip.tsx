@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LogOut, Settings, ChevronsUpDown } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ProfileAvatar } from "./profile-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,36 +13,22 @@ import {
 import { useDict } from "@/components/i18n-provider";
 import { logoutAction } from "@/app/(dashboard)/actions";
 
-function initials(name: string) {
-  return (
-    name
-      .split(" ")
-      .map((p) => p[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "?"
-  );
-}
-
 export function UserChip({
   name,
   email,
+  photo,
   householdName,
 }: {
   name: string;
   email: string;
+  photo: string | null;
   householdName: string;
 }) {
   const t = useDict().nav;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl border bg-card p-2 text-start backdrop-blur transition-colors hover:bg-accent">
-        <Avatar className="size-9">
-          <AvatarFallback className="bg-primary/15 text-sm font-medium text-primary">
-            {initials(name)}
-          </AvatarFallback>
-        </Avatar>
+        <ProfileAvatar name={name} photo={photo} className="size-9" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{name}</p>
           <p className="truncate text-xs text-muted-foreground">{householdName}</p>

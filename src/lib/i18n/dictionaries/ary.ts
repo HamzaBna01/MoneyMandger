@@ -454,6 +454,17 @@ export const ary: Dictionary = {
     },
   },
   settings: {
+    photo: {
+      add: "زيد تصويرة",
+      change: "بدّل التصويرة",
+      remove: "حيّد",
+      hint: "JPG أو PNG أو WebP حتى 10 ميغا",
+      invalid: "اختار تصويرة JPG أو PNG أو WebP ما تفوتش 10 ميغا.",
+      adjust: "قاد التصويرة",
+      drag: "جرّ التصويرة ولا استعمل السهم باش تحركها وقاد الزوم.",
+      zoom: "الزوم",
+      apply: "استعملها",
+    },
     title: "الإعدادات",
     subtitle: "دبّر الأسرة، الأعضاء، والملف ديالك.",
     household: "الأسرة",

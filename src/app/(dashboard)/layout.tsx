@@ -1,3 +1,5 @@
+import { prisma } from "@/lib/prisma";
+import { photoSource } from "@/lib/profile-photo";
 import { cookies } from "next/headers";
 import { MoneyToggle, MoneyVisibilityProvider } from "@/components/money-visibility";
 import { connection } from "next/server";
@@ -25,7 +27,11 @@ export default async function DashboardLayout({
 
   // Materialize recurring transactions automatically the next time the dashboard
   // is loaded so rules are processed without any manual action.
-  await materializeDueRules(householdId);
+  const [photo] = await Promise.all([
+    prisma.profilePhoto.findUnique({ where: { userId }, select: { data: true } }),
+    materializeDueRules(householdId),
+  ]);
+  const avatar = photoSource(photo);
 
   const cookieName = `barakah-hide-amounts-${userId}`;
   const initialHidden = (await cookies()).get(cookieName)?.value === "1";
@@ -37,6 +43,7 @@ export default async function DashboardLayout({
         <AppSidebar
           name={userName}
           email={userEmail}
+          photo={avatar}
           householdName={household.name}
         />
 
@@ -59,6 +66,7 @@ export default async function DashboardLayout({
         <BottomNav
           userName={userName}
           userEmail={userEmail}
+          photo={avatar}
           householdName={household.name}
         />
       </div>

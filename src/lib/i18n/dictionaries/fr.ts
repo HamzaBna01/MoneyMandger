@@ -456,6 +456,17 @@ export const fr: Dictionary = {
     },
   },
   settings: {
+    photo: {
+      add: "Ajouter une photo",
+      change: "Modifier la photo",
+      remove: "Retirer",
+      hint: "JPG, PNG ou WebP · 10 Mo max.",
+      invalid: "Choisissez une image JPG, PNG ou WebP valide de 10 Mo maximum.",
+      adjust: "Ajuster la photo",
+      drag: "Déplacez la photo avec le doigt ou les flèches et ajustez le zoom.",
+      zoom: "Zoom",
+      apply: "Utiliser",
+    },
     title: "Paramètres",
     subtitle: "Gérez votre foyer, ses membres et votre profil.",
     household: "Foyer",

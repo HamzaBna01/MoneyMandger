@@ -14,10 +14,12 @@ import { cn } from "@/lib/utils";
 export function AppSidebar({
   name,
   email,
+  photo,
   householdName,
 }: {
   name: string;
   email: string;
+  photo: string | null;
   householdName: string;
 }) {
   const pathname = usePathname();
@@ -62,7 +64,7 @@ export function AppSidebar({
       </nav>
 
       <div className="p-3">
-        <UserChip name={name} email={email} householdName={householdName} />
+        <UserChip photo={photo} name={name} email={email} householdName={householdName} />
       </div>
     </aside>
   );

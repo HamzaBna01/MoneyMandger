@@ -457,6 +457,17 @@ export const en = {
     },
   },
   settings: {
+    photo: {
+      add: "Add photo",
+      change: "Change photo",
+      remove: "Remove",
+      hint: "JPG, PNG or WebP · Up to 10 MB",
+      invalid: "Choose a valid JPG, PNG or WebP image up to 10 MB.",
+      adjust: "Adjust photo",
+      drag: "Drag or use the arrow keys to reposition your photo. Zoom to adjust the crop.",
+      zoom: "Zoom",
+      apply: "Use photo",
+    },
     title: "Settings",
     subtitle: "Manage your household, members, and profile.",
     household: "Household",

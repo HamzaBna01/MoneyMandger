@@ -1,3 +1,4 @@
+import { photoSource } from "@/lib/profile-photo";
 import { googleEnabled } from "@/lib/auth-users";
 import { format } from "date-fns";
 import { requireHousehold } from "@/lib/session";
@@ -12,7 +13,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const [memberships, invites] = await Promise.all([
     prisma.membership.findMany({
       where: { householdId },
-      include: { user: { select: { name: true, email: true, googleSub: true } } },
+      include: { user: { select: { name: true, email: true, googleSub: true, photo: { select: { data: true } } } } },
       orderBy: { role: "asc" },
     }),
     prisma.invite.findMany({
@@ -26,6 +27,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   const members: MemberView[] = memberships.map((m) => ({
     membershipId: m.id,
+    photo: photoSource(m.user.photo),
     name: m.user.name,
     email: m.user.email,
     role: m.role as "OWNER" | "MEMBER" | "VIEWER",
@@ -42,6 +44,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           : "",
       }}
       profile={{
+        photo: photoSource(self?.user.photo), role,
         name: self?.user.name ?? "", email: self?.user.email ?? "",
         googleEnabled, connected: Boolean(self?.user.googleSub), linkError: google === "error",
       }}

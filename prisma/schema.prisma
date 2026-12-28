@@ -90,6 +90,7 @@ model User {
   name         String
   passwordHash String?
   googleSub    String?  @unique
+  photo        ProfilePhoto?
   authVersion  Int      @default(0)
   locale       String   @default("en")
   createdAt    DateTime @default(now())
@@ -99,6 +100,12 @@ model User {
   authEvents           AuthEvent[]
   credits              Credit[]      @relation("CreatedBy")
   passwordResetTokens  PasswordResetToken[]
+}
+
+model ProfilePhoto {
+  userId String @id
+  data   Bytes
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // Audit trail of sign-in / sign-out events, written from NextAuth events.
