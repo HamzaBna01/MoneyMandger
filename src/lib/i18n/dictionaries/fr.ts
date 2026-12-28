@@ -20,6 +20,35 @@ export const fr: Dictionary = {
     couldNotCancel: "Annulation impossible",
     language: "Langue",
   },
+  install: {
+    title: "Installer Barakah",
+    hint: "Ouvrez Barakah en un geste dans sa propre fenêtre.",
+    action: "Installer",
+    guide: "Comment installer",
+    later: "Me le rappeler plus tard",
+    close: "Fermer",
+    done: "Compris",
+    ios: [
+      "Dans Safari, touchez Partager, au besoin depuis le menu de la page.",
+      "Choisissez Sur l’écran d’accueil.",
+      "Activez Ouvrir comme app web si proposé, puis touchez Ajouter."
+    ],
+    android: [
+      "Ouvrez Barakah dans Chrome et touchez les trois points.",
+      "Choisissez Ajouter à l’écran d’accueil ou Installer l’application.",
+      "Touchez Installer pour confirmer."
+    ],
+    mac: [
+      "Ouvrez Barakah dans Safari sur votre Mac.",
+      "Choisissez Fichier → Ajouter au Dock.",
+      "Cliquez sur Ajouter pour confirmer."
+    ],
+    desktop: [
+      "Ouvrez Barakah dans Chrome ou Edge.",
+      "Cherchez l’icône d’installation dans la barre d’adresse ou l’option d’installation dans le menu.",
+      "Choisissez Installer et confirmez."
+    ],
+  },
   nav: {
     dashboard: "Tableau de bord",
     transactions: "Transactions",
@@ -322,6 +351,32 @@ export const fr: Dictionary = {
     },
   },
   credits: {
+    reminders: {
+      title: "Rappels de paiement",
+      upcoming: "Paiements à venir",
+      empty: "Aucune échéance sur cette période.",
+      when: "Me prévenir avant l’échéance",
+      one: "1 jour",
+      three: "3 jours",
+      seven: "7 jours",
+      description: "Recevez une notification avant l’échéance, même si Barakah est fermée.",
+      body: "Paiements à venir · {count}. Prochaine échéance · {date}.",
+      device: "Notifications sur cet appareil",
+      ready: "Autorisez les alertes sur ce téléphone ou cet ordinateur.",
+      enabled: "Les notifications sont activées sur cet appareil.",
+      blocked: "Autorisez les notifications dans les paramètres du site, puis rouvrez ce panneau.",
+      install: "Dans Safari, touchez Partager → Sur l’écran d’accueil. Ouvrez ensuite Barakah depuis son icône.",
+      unsupported: "Ouvrez Barakah en HTTPS dans un navigateur compatible avec les notifications push.",
+      unavailable: "Le serveur de notifications n’est pas encore configuré.",
+      permission: "Autorisez les notifications pour recevoir les rappels.",
+      failed: "Échec de l’activation. Vérifiez vos autorisations et réessayez.",
+      enable: "Activer sur cet appareil",
+      disable: "Désactiver sur cet appareil",
+      disabled: "Notifications désactivées",
+      saved: "Notifications activées",
+      test: "Afficher une notification test",
+      testBody: "Vos rappels de paiement s’afficheront ici.",
+    },
     title: "Crédits",
     add: "Ajouter un crédit",
     receivable: "À recevoir",

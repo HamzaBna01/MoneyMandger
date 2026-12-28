@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, Check, ChevronRight, HandCoins, History, Plus, Search, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, BellRing, CalendarDays, Check, ChevronRight, HandCoins, History, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoneyAmount } from "@/components/money-visibility";
 import { useDict } from "@/components/i18n-provider";
 import { outstandingBalances, type CreditDirection, type CreditStatus } from "@/lib/credits";
 import { cn } from "@/lib/utils";
+import type { ReminderSettings } from "./device-notifications";
+import { CreditReminders } from "./credit-reminders";
 import { CreditDialog, type CreditMode } from "./credit-dialog";
 
 export interface CreditAccount {
@@ -32,6 +34,7 @@ export interface CreditView {
   dueDate?: string;
   dueLabel?: string;
   dueToday: boolean;
+  upcoming: boolean;
 }
 
 const filters = ["open", "overdue", "settled"] as const;
@@ -119,7 +122,7 @@ function CreditCard({ credit, editable, open }: {
       <CreditProgress credit={credit} />
       <div className="flex flex-wrap items-center justify-between gap-x-2 border-t pt-2 text-xs">
         <span className={cn("flex min-h-9 items-center gap-1.5 text-muted-foreground", overdue && "text-destructive")}>
-          <CalendarDays className="size-3.5" />
+          {credit.upcoming ? <BellRing className="size-3.5 text-primary" /> : <CalendarDays className="size-3.5" />}
           {credit.dueToday && !paid ? t.today : credit.dueLabel ? t.due + " " + credit.dueLabel : t.noDue}
         </span>
         <button type="button" aria-haspopup="dialog" onClick={() => open("details")}
@@ -138,11 +141,15 @@ function CreditCard({ credit, editable, open }: {
   );
 }
 
-export function CreditsClient({ credits, accounts, currency, editable }: {
+export function CreditsClient({ credits, accounts, currency, editable, reminders }: {
+  reminders: ReminderSettings;
   accounts: CreditAccount[];
   credits: CreditView[]; currency: string; editable: boolean;
 }) {
   const t = useDict().credits;
+  const [showReminders, setShowReminders] = useState(reminders.open);
+  const upcoming = credits.filter(c => c.upcoming);
+  const ReminderIcon = upcoming.length ? BellRing : Bell;
   const [dialog, setDialog] = useState<{ mode: CreditMode; credit?: CreditView } | null>(null);
   const [filter, setFilter] = useState<Filter>("open");
   const [query, setQuery] = useState("");
@@ -157,10 +164,23 @@ export function CreditsClient({ credits, accounts, currency, editable }: {
 
   return (
     <div className="space-y-5 pb-4 sm:space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[1.75rem] font-bold tracking-tight sm:text-3xl">{t.title}</h1>
-        {editable && <Button className="h-11 rounded-full px-4 font-semibold shadow-sm sm:px-5"
-          aria-haspopup="dialog" onClick={() => setDialog({ mode: "edit" })}><Plus className="size-4.5" />{t.add}</Button>}
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight min-[375px]:text-[1.75rem] sm:text-3xl">{t.title}</h1>
+        <div className="flex items-center gap-2">
+          <button type="button" aria-haspopup="dialog" onClick={() => setShowReminders(true)}
+            title={t.reminders.title}
+            className="relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border bg-popover text-primary hover:bg-primary/10">
+            <ReminderIcon className="size-5" />
+            <span className="sr-only">{t.reminders.title}</span>
+            {upcoming.length > 0 && (
+              <span className="absolute -end-1 -top-1 min-w-5 rounded-full bg-primary px-1 text-xs leading-5 font-bold text-primary-foreground">
+                {upcoming.length}
+              </span>
+            )}
+          </button>
+          {editable && <Button className="h-11 rounded-full px-3 text-xs font-semibold shadow-sm min-[375px]:px-4 min-[375px]:text-sm sm:px-5"
+            aria-haspopup="dialog" onClick={() => setDialog({ mode: "edit" })}><Plus className="size-4.5" />{t.add}</Button>}
+        </div>
       </header>
       <CreditOverview credits={credits} currency={currency} />
 
@@ -205,6 +225,9 @@ export function CreditsClient({ credits, accounts, currency, editable }: {
         </div>
       )}
 
+      {showReminders && <CreditReminders settings={reminders} upcoming={upcoming}
+        onClose={() => setShowReminders(false)}
+        onDetails={credit => { setShowReminders(false); setDialog({ mode: "details", credit }); }} />}
       {dialog && <CreditDialog {...dialog} accounts={accounts} currency={dialog.credit?.currency ?? currency} editable={editable}
         onClose={() => setDialog(null)} onSaved={paid => { setFilter(paid ? "settled" : "open"); setQuery(""); }} />}
     </div>

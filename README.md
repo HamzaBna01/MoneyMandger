@@ -120,6 +120,19 @@ Password: demo1234
 
 ---
 
+## Device notifications for credit payments
+
+In **Credits**, open the bell, select 1, 3 or 7 days and choose **Enable on this device**.
+Grant notification permission and repeat for each browser or installed app. On iPhone and iPad, first add Barakah to the Home Screen from Safari and open the installed app. **Show test notification** checks local display through the service worker. Signing out removes the device registration.
+
+### Production setup
+
+1. Generate a persistent key pair with `pnpm exec web-push generate-vapid-keys`. Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (a monitored `mailto:` address or public HTTPS contact URL) in Vercel. Only the public key goes to browsers. Changing the pair requires users to enable notifications again.
+2. Set a random `CRON_SECRET` in the production environment. Keep all secrets out of Git. Deploy over HTTPS. The production build applies the PostgreSQL migration automatically.
+3. Verify the daily job in Vercel. It calls `GET /api/cron/credit-reminders` with a bearer token at 08:00 UTC. Local development on localhost needs the same four variables and a manual scheduler call. The endpoint sends real alerts to all eligible devices on the configured database.
+
+The job groups payments due tomorrow through the selected day. A credit added after the final run before its due date can miss the alert. A reminder includes the count and nearest due date, with no names or amounts. Opening it takes the user to Credits. Each device receives its own reminder per credit and due date. Expired subscriptions are removed. Unsent batches can retry on a later run while still upcoming. If the process crashes after delivery but before recording success, a retry after the 15-minute timeout may duplicate an alert.
+
 ## Recurring transactions
 
 Recurring rules generate real transactions when their `nextRun` date is due. Run them:

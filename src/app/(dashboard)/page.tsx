@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallApp } from "@/components/install-app";
 import { TrendingUp, TrendingDown, Plus, ArrowRight } from "lucide-react";
 import { requireHousehold, canWrite } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -118,6 +119,7 @@ export default async function DashboardPage() {
 
   return (
     <div data-dashboard-ready className="space-y-6">
+      <InstallApp placement="home" />
       {/* ── Hero: balance + orbiting globe ── */}
       <section
         className="reveal relative isolate overflow-hidden rounded-3xl border bg-card/50 backdrop-blur-xl"

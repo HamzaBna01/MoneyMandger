@@ -21,6 +21,35 @@ export const en = {
     couldNotCancel: "Could not cancel",
     language: "Language",
   },
+  install: {
+    title: "Install Barakah",
+    hint: "Open Barakah in one tap, in its own app window.",
+    action: "Install app",
+    guide: "How to install",
+    later: "Remind me later",
+    close: "Close",
+    done: "Got it",
+    ios: [
+      "In Safari, tap Share. You may find it in the page menu.",
+      "Choose Add to Home Screen.",
+      "Turn on Open as Web App if shown, then tap Add."
+    ],
+    android: [
+      "Open Barakah in Chrome and tap the three dots.",
+      "Choose Add to Home screen or Install app.",
+      "Tap Install to confirm."
+    ],
+    mac: [
+      "Open Barakah in Safari on your Mac.",
+      "Choose File → Add to Dock.",
+      "Click Add to confirm."
+    ],
+    desktop: [
+      "Open Barakah in Chrome or Edge.",
+      "Look for the install icon in the address bar or the app option in the browser menu.",
+      "Choose Install and confirm."
+    ],
+  },
   nav: {
     dashboard: "Dashboard",
     transactions: "Transactions",
@@ -323,6 +352,32 @@ export const en = {
     },
   },
   credits: {
+    reminders: {
+      title: "Payment reminders",
+      upcoming: "Upcoming payments",
+      empty: "No payments due in this period.",
+      when: "Remind me before the due date",
+      one: "1 day",
+      three: "3 days",
+      seven: "7 days",
+      description: "Get a notification before a payment is due, even when Barakah is closed.",
+      body: "Upcoming payments · {count}. Next due date · {date}.",
+      device: "Device notifications",
+      ready: "Allow alerts on this phone or computer.",
+      enabled: "Notifications are on for this device.",
+      blocked: "Allow notifications in your browser’s site settings, then reopen this panel.",
+      install: "Use Share → Add to Home Screen in Safari. Open Barakah from its icon to enable alerts.",
+      unsupported: "Open Barakah over HTTPS in a browser that supports push notifications.",
+      unavailable: "The server isn’t configured for device notifications yet.",
+      permission: "Allow notifications to receive reminders.",
+      failed: "Couldn’t enable notifications. Check permissions and try again.",
+      enable: "Enable on this device",
+      disable: "Turn off on this device",
+      disabled: "Device notifications off",
+      saved: "Device notifications on",
+      test: "Show test notification",
+      testBody: "Payment reminders will appear here.",
+    },
     title: "Credits",
     add: "Add credit",
     receivable: "Owed to you",

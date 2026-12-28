@@ -155,6 +155,7 @@ model Membership {
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushDevices PushDevice[]
 
   @@unique([householdId, userId])
   @@index([userId])
@@ -196,12 +197,47 @@ model Credit {
   contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
   createdBy User      @relation("CreatedBy", fields: [createdById], references: [id])
   payments  CreditPayment[]
+  reminders PushDelivery[]
   account   Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
   @@index([accountId])
   @@index([householdId])
   @@index([contactId])
   @@index([createdById])
+  @@index([householdId, dueDate])
+}
+
+model PushDevice {
+  id           String @id @default(cuid())
+  membershipId String
+  authVersion  Int
+  endpointHash String @unique
+  endpoint     String @db.Text
+  p256dh       String
+  auth         String
+  reminderDays Int
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  deliveries PushDelivery[]
+
+  @@index([membershipId])
+}
+
+// A rescheduled credit can be announced again for its new date.
+model PushDelivery {
+  deviceId     String
+  creditId     String
+  dueDate      DateTime
+  batchId      String
+  claimedAt    DateTime @default(now())
+  sentAt       DateTime?
+
+  device     PushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  credit     Credit     @relation(fields: [creditId], references: [id], onDelete: Cascade)
+
+  @@id([deviceId, creditId, dueDate])
+  @@index([creditId])
+  @@index([batchId])
 }
 
 model CreditPayment {

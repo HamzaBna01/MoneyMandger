@@ -1,3 +1,4 @@
 {
+  "crons": [{ "path": "/api/cron/credit-reminders", "schedule": "0 8 * * *" }],
   "buildCommand": "if [ \"$VERCEL_ENV\" = production ]; then pnpm exec prisma migrate deploy || exit 1; fi; pnpm exec prisma generate && pnpm run build"
 }

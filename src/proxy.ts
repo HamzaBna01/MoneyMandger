@@ -9,6 +9,8 @@ const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password"
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+  // The scheduler authenticates with its own bearer secret in the route.
+  if (pathname === "/api/cron/credit-reminders") return NextResponse.next();
   const isLoggedIn = !!req.auth?.user;
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 

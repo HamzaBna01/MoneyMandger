@@ -4,6 +4,7 @@ import { MoneyInput } from "@/components/money-visibility";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
+import { InstallApp } from "@/components/install-app";
 import { Loader2, UserPlus, Trash2, Wallet, Coins, Tags } from "lucide-react";
 import { toast } from "sonner";
 import { GoogleButton } from "./google-button";
@@ -94,6 +95,7 @@ export function SettingsClient({
         <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t.subtitle}</p>
       </div>
+      <InstallApp placement="settings" />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <HouseholdCard household={household} disabled={!isOwner} />

@@ -21,6 +21,7 @@ const display = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  icons: { apple: "/barakah-192.png" },
   title: "Barakah — Household Money Manager",
   description: "Shared budgeting and money tracking for your household.",
 };
