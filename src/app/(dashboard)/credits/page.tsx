@@ -9,20 +9,28 @@ import { CreditsClient } from "@/components/credits-client";
 export default async function CreditsPage() {
   const { householdId, household, role } = await requireHousehold();
   const locale = dateLocale(await getLocale());
-  const credits = await prisma.credit.findMany({
-    where: { householdId },
-    select: {
-      id: true, contact: { select: { name: true } }, direction: true, description: true,
-      totalCents: true, paidCents: true, currency: true, dueDate: true,
-    },
-    orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
-  });
+  const [credits, accounts] = await Promise.all([
+    prisma.credit.findMany({
+      where: { householdId },
+      select: {
+        id: true, contact: { select: { name: true } }, direction: true, description: true,
+        totalCents: true, paidCents: true, currency: true, dueDate: true, accountId: true, updatedAt: true,
+      },
+      orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
+    }),
+    prisma.account.findMany({
+      where: { householdId },
+      select: { id: true, name: true, currency: true, balanceCents: true, isPrimary: true },
+      orderBy: [{ isPrimary: "desc" }, { name: "asc" }],
+    }),
+  ]);
 
   const now = new Date();
-  const views = credits.map(({ contact, dueDate, ...credit }) => {
+  const views = credits.map(({ contact, dueDate, updatedAt, ...credit }) => {
     const date = dueDate?.toISOString().slice(0, 10);
     return {
       ...credit,
+      version: updatedAt.toISOString(),
       contactName: contact.name,
       status: describeCreditStatus({ ...credit, dueDate }, now),
       dueDate: date,
@@ -31,5 +39,5 @@ export default async function CreditsPage() {
     };
   });
 
-  return <CreditsClient credits={views} currency={household.baseCurrency} editable={canWrite(role)} />;
+  return <CreditsClient credits={views} accounts={accounts} currency={household.baseCurrency} editable={canWrite(role)} />;
 }

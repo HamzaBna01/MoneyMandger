@@ -12,7 +12,7 @@ export interface ActionState {
 }
 
 function revalidate() {
-  for (const p of ["/", "/accounts", "/transactions", "/reports", "/settings"]) {
+  for (const p of ["/", "/accounts", "/transactions", "/reports", "/settings", "/credits"]) {
     revalidatePath(p);
   }
 }

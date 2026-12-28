@@ -10,7 +10,17 @@ import { outstandingBalances, type CreditDirection, type CreditStatus } from "@/
 import { cn } from "@/lib/utils";
 import { CreditDialog, type CreditMode } from "./credit-dialog";
 
+export interface CreditAccount {
+  id: string;
+  currency: string;
+  name: string;
+  isPrimary: boolean;
+  balanceCents: number;
+}
+
 export interface CreditView {
+  accountId: string | null;
+  version: string;
   id: string;
   contactName: string;
   direction: CreditDirection;
@@ -128,7 +138,8 @@ function CreditCard({ credit, editable, open }: {
   );
 }
 
-export function CreditsClient({ credits, currency, editable }: {
+export function CreditsClient({ credits, accounts, currency, editable }: {
+  accounts: CreditAccount[];
   credits: CreditView[]; currency: string; editable: boolean;
 }) {
   const t = useDict().credits;
@@ -194,7 +205,7 @@ export function CreditsClient({ credits, currency, editable }: {
         </div>
       )}
 
-      {dialog && <CreditDialog {...dialog} currency={dialog.credit?.currency ?? currency} editable={editable}
+      {dialog && <CreditDialog {...dialog} accounts={accounts} currency={dialog.credit?.currency ?? currency} editable={editable}
         onClose={() => setDialog(null)} onSaved={paid => { setFilter(paid ? "settled" : "open"); setQuery(""); }} />}
     </div>
   );

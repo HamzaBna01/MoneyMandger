@@ -1,22 +1,86 @@
 "use client";
 
 import { useEffect, useState, useTransition, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, History, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, History, Loader2, Pencil, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { MoneyAmount, MoneyInput } from "@/components/money-visibility";
 import { useDict } from "@/components/i18n-provider";
 import { centsToInput, parseToCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { saveCredit, addPayment, deleteCredit, getCreditPayments } from "@/app/(dashboard)/credits/actions";
-import type { CreditView } from "./credits-client";
+import type { CreditView, CreditAccount } from "./credits-client";
 
 export type CreditMode = "edit" | "payment" | "details";
 
-function PaymentHistory({ credit }: { credit: CreditView }) {
+function AccountPicker({ accounts, credit, currency, direction, paying }: {
+  accounts: CreditAccount[];
+  credit?: CreditView;
+  currency: string;
+  direction: CreditView["direction"];
+  paying: boolean;
+}) {
+  const dict = useDict();
+  const t = dict.credits;
+  const eligible = accounts.filter(account => account.currency === currency);
+  // Never apply a historical principal just because the user edited the note.
+  const defaultId = credit && !paying ? credit.accountId : credit?.accountId ?? eligible[0]?.id;
+  const [id, setId] = useState(defaultId ?? "");
+  const selected = eligible.find(account => account.id === id);
+  const changingAccount = credit && !paying && id !== (credit.accountId ?? "");
+  const changingDirection = credit && !paying && direction !== credit.direction;
+  const incoming = paying ? direction === "LENT" : direction === "BORROWED";
+  const Arrow = incoming ? ArrowDownLeft : ArrowUpRight;
+  const items = eligible.map(account => ({ value: account.id, label: account.name }));
+  items.push({ value: "", label: t.unlinked });
+
+  return (
+    <div className="space-y-2">
+      <Label id="credit-account-label">{incoming ? t.receivingAccount : t.payingAccount}</Label>
+      <input type="hidden" name="accountId" value={id} />
+      <Select value={id} items={items} onValueChange={value => { if (value !== null) setId(value); }}>
+        <SelectTrigger aria-labelledby="credit-account-label" className="w-full gap-2 rounded-xl px-3 data-[size=default]:h-12">
+          <Wallet className="size-4 text-primary" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {eligible.map(account => (
+            <SelectItem key={account.id} value={account.id}>
+              <span className="flex flex-wrap items-center justify-between gap-x-2">
+                <span>{account.name}{account.isPrimary && <span className="text-xs text-primary"> · {dict.accounts.dialog.mainAccount}</span>}</span>
+                <bdi dir="ltr" className="text-xs tabular-nums"><MoneyAmount cents={account.balanceCents} currency={currency} /></bdi>
+              </span>
+            </SelectItem>
+          ))}
+          <SelectItem value="">{t.unlinked}</SelectItem>
+        </SelectContent>
+      </Select>
+      {selected ? (
+        <p className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Arrow className={cn("size-4", incoming ? "text-primary" : "text-amber-700 dark:text-warning")} />
+            {incoming ? t.increase : t.decrease}
+          </span>
+          <bdi dir="ltr" className="font-semibold tabular-nums"><MoneyAmount cents={selected.balanceCents} currency={currency} /></bdi>
+        </p>
+      ) : !changingAccount && !changingDirection && (
+        <p className="text-xs text-muted-foreground">{eligible.length ? t.trackingOnly : t.noAccounts}</p>
+      )}
+      {(changingAccount || changingDirection) && (
+        <p role="status" className="rounded-lg bg-warning/10 p-2 text-xs">
+          {changingAccount && !id ? t.unlinkWarning : t.recalculate}
+          {changingDirection && credit.paidCents > 0 && <> {t.reversePayments}</>}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PaymentHistory({ credit, accounts }: { credit: CreditView; accounts: CreditAccount[] }) {
   const dict = useDict();
   const t = dict.credits;
   const [payments, setPayments] = useState<Awaited<ReturnType<typeof getCreditPayments>>>();
@@ -42,7 +106,7 @@ function PaymentHistory({ credit }: { credit: CreditView }) {
           {payments.map(payment => (
             <li key={payment.id} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0 text-xs text-muted-foreground">
-                {payment.date}
+                {payment.date} · {accounts.find(a => a.id === payment.accountId)?.name ?? t.unlinked}
                 {payment.note && <p dir="auto" className="mt-1 text-sm text-foreground [overflow-wrap:anywhere]">{payment.note}</p>}
               </div>
               <bdi dir="ltr" className="font-semibold tabular-nums"><MoneyAmount cents={payment.amountCents} currency={credit.currency} /></bdi>
@@ -54,8 +118,9 @@ function PaymentHistory({ credit }: { credit: CreditView }) {
   );
 }
 
-export function CreditDialog({ mode: initialMode, credit, currency, editable, onClose, onSaved }: {
+export function CreditDialog({ mode: initialMode, credit, currency, accounts, editable, onClose, onSaved }: {
   mode: CreditMode;
+  accounts: CreditAccount[];
   credit?: CreditView;
   currency: string;
   editable: boolean;
@@ -84,11 +149,11 @@ export function CreditDialog({ mode: initialMode, credit, currency, editable, on
     start(async () => {
       try {
         if (mode === "delete" && credit) {
-          const result = await deleteCredit(credit.id);
+          const result = await deleteCredit(credit.id, credit.version);
           if (!result.ok) return setError(result.error ?? dict.common.couldNotDelete);
           toast.success(t.toast.deleted);
         } else if (mode === "payment" && credit) {
-          const result = await addPayment(credit.id, payment, String(data.get("note") ?? ""));
+          const result = await addPayment(credit.id, credit.version, data);
           if (!result.ok) return setError(result.error ?? t.toast.paymentFailed);
           toast.success(t.toast.paymentAdded);
         } else if (mode === "edit") {
@@ -121,7 +186,7 @@ export function CreditDialog({ mode: initialMode, credit, currency, editable, on
         <DialogHeader className="px-6 text-center">
           <DialogTitle className="text-xl leading-snug font-semibold">{title}</DialogTitle>
           <DialogDescription className={mode === "details" ? "sr-only" : "leading-relaxed"}>
-            {mode === "delete" ? t.deleteHint : mode === "payment" ? t.trackingOnly : d.description}
+            {mode === "delete" ? t.deleteHint : mode === "payment" ? t.paymentDescription : d.description}
           </DialogDescription>
         </DialogHeader>
 
@@ -133,6 +198,7 @@ export function CreditDialog({ mode: initialMode, credit, currency, editable, on
                 {credit.direction === "LENT" ? t.direction.lent : t.direction.borrowed}
                 {credit.dueLabel && <> · {t.due} {credit.dueLabel}</>}
               </p>
+              <p className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground"><Wallet className="size-3.5" />{accounts.find(a => a.id === credit.accountId)?.name ?? t.unlinked}</p>
               {credit.description && <p dir="auto" className="pt-1">{credit.description}</p>}
             </div>
             <dl className="space-y-2 border-t pt-3">
@@ -148,7 +214,7 @@ export function CreditDialog({ mode: initialMode, credit, currency, editable, on
 
         {mode === "details" && credit ? (
           <>
-            <PaymentHistory credit={credit} />
+            <PaymentHistory credit={credit} accounts={accounts} />
             {editable && (
               <div className="flex flex-wrap gap-2">
                 <Button variant="destructive" className="size-11 rounded-xl" aria-label={dict.common.delete}
@@ -162,7 +228,12 @@ export function CreditDialog({ mode: initialMode, credit, currency, editable, on
           <form key={mode} onSubmit={submit} className="space-y-4">
             {mode === "edit" && (
               <>
-                {credit && <input type="hidden" name="id" value={credit.id} />}
+                {credit && (
+                  <>
+                    <input type="hidden" name="id" value={credit.id} />
+                    <input type="hidden" name="version" value={credit.version} />
+                  </>
+                )}
                 <fieldset aria-label={d.direction} className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
                   {(["LENT", "BORROWED"] as const).map(value => {
                     const lent = value === "LENT";
@@ -181,6 +252,7 @@ export function CreditDialog({ mode: initialMode, credit, currency, editable, on
                   <Label htmlFor="contactName">{d.contact}</Label>
                   <Input id="contactName" name="contactName" defaultValue={credit?.contactName} className={field} required />
                 </div>
+                <AccountPicker accounts={accounts} credit={credit} currency={currency} direction={direction} paying={false} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="min-w-0 space-y-2">
                     <Label htmlFor="total">{d.amount} ({currency})</Label>
@@ -199,6 +271,7 @@ export function CreditDialog({ mode: initialMode, credit, currency, editable, on
             )}
             {mode === "payment" && (
               <>
+                <AccountPicker accounts={accounts} credit={credit} currency={currency} direction={direction} paying />
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <Label htmlFor="amount">{d.amount} ({currency})</Label>

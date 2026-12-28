@@ -179,6 +179,8 @@ model Contact {
 model Credit {
   id           String          @id @default(cuid())
   householdId  String
+  // Null for historical or tracking-only entries that never changed a balance.
+  accountId    String?
   contactId    String
   createdById  String
   direction    CreditDirection @default(LENT)
@@ -194,7 +196,9 @@ model Credit {
   contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
   createdBy User      @relation("CreatedBy", fields: [createdById], references: [id])
   payments  CreditPayment[]
+  account   Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
+  @@index([accountId])
   @@index([householdId])
   @@index([contactId])
   @@index([createdById])
@@ -203,14 +207,17 @@ model Credit {
 model CreditPayment {
   id          String   @id @default(cuid())
   creditId    String
+  accountId   String?
   amountCents Int
   paidAt      DateTime @default(now())
   note        String?
   createdAt   DateTime @default(now())
 
   credit Credit @relation(fields: [creditId], references: [id], onDelete: Cascade)
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
   @@index([creditId])
+  @@index([accountId])
 }
 
 model Account {
@@ -231,6 +238,8 @@ model Account {
   household      Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
   transactions   Transaction[]
   recurringRules RecurringRule[]
+  credits        Credit[]
+  creditPayments CreditPayment[]
 
   @@index([householdId])
 }

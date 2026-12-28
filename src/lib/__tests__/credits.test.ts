@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { describeCreditStatus, outstandingBalances } from "../credits";
+import { describeCreditStatus, outstandingBalances, creditBalanceChanges, repaymentDelta } from "../credits";
 
 test("describeCreditStatus marks overdue and paid states correctly", () => {
     const now = new Date("2026-07-10T12:00:00.000Z");
@@ -38,4 +38,33 @@ test("outstanding totals keep directions and currencies separate and exclude clo
     { currency: "EUR", LENT: 0, BORROWED: 400 },
   ]);
   assert.deepEqual(outstandingBalances([], "EUR"), [{ currency: "EUR", LENT: 0, BORROWED: 0 }]);
+});
+
+const lent = { accountId: "bank", totalCents: 10000, direction: "LENT" as const };
+const borrowed = { ...lent, direction: "BORROWED" as const };
+
+test("principal and repayment move money in opposite directions", () => {
+  assert.deepEqual(creditBalanceChanges(null, lent), [["bank", -10000]]);
+  assert.deepEqual(creditBalanceChanges(null, borrowed), [["bank", 10000]]);
+  assert.equal(repaymentDelta("LENT", 2500), 2500);
+  assert.equal(repaymentDelta("BORROWED", 2500), -2500);
+});
+
+test("edits change only the difference and keep repayments on their chosen accounts", () => {
+  const payments = [{ accountId: "cash", amountCents: 4000 }];
+  assert.deepEqual(creditBalanceChanges(lent, lent, payments), []);
+  assert.deepEqual(creditBalanceChanges(lent, { ...lent, totalCents: 12000 }, payments), [["bank", -2000]]);
+  assert.deepEqual(creditBalanceChanges(lent, { ...lent, accountId: "cash" }, payments), [["bank", 10000], ["cash", -10000]]);
+  assert.deepEqual(creditBalanceChanges(lent, borrowed, payments), [["bank", 20000], ["cash", -8000]]);
+});
+
+test("deletion reverses net postings and skips unlinked history", () => {
+  const payments = [
+    { accountId: "bank", amountCents: 1500 },
+    { accountId: "cash", amountCents: 4000 },
+    { accountId: null, amountCents: 1000 },
+  ];
+  assert.deepEqual(creditBalanceChanges(borrowed, null, payments), [["bank", -8500], ["cash", 4000]]);
+  assert.deepEqual(creditBalanceChanges({ ...lent, accountId: null }, null, payments), [["bank", -1500], ["cash", -4000]]);
+  assert.deepEqual(creditBalanceChanges(lent, null, [{ accountId: "bank", amountCents: 10000 }]), []);
 });

@@ -36,3 +36,41 @@ export function outstandingBalances(
   if (!totals.size) totals.set(baseCurrency, { LENT: 0, BORROWED: 0 });
   return Array.from(totals, ([currency, amounts]) => ({ currency, ...amounts }));
 }
+
+interface CreditPosting {
+  direction: CreditDirection;
+  accountId: string | null;
+  totalCents: number;
+}
+
+interface RepaymentPosting {
+  accountId: string | null;
+  amountCents: number;
+}
+
+export function repaymentDelta(direction: CreditDirection, amountCents: number) {
+  return direction === "LENT" ? amountCents : -amountCents;
+}
+
+// Reverse the old credit and apply its replacement. Repayments stay on the
+// accounts where they happened, even if the original account is changed.
+export function creditBalanceChanges(
+  before: CreditPosting | null,
+  after: CreditPosting | null,
+  payments: RepaymentPosting[] = []
+) {
+  const deltas = new Map<string, number>();
+  function add(accountId: string | null, amount: number) {
+    if (accountId) deltas.set(accountId, (deltas.get(accountId) ?? 0) + amount);
+  }
+  function apply(credit: CreditPosting, sign: number) {
+    add(credit.accountId, -sign * repaymentDelta(credit.direction, credit.totalCents));
+    for (const payment of payments) {
+      add(payment.accountId, sign * repaymentDelta(credit.direction, payment.amountCents));
+    }
+  }
+  if (before) apply(before, -1);
+  if (after) apply(after, 1);
+  // Net first, then lock accounts in a consistent order.
+  return [...deltas].filter(([, amount]) => amount !== 0).sort(([a], [b]) => a.localeCompare(b));
+}
