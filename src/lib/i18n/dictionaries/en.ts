@@ -161,6 +161,8 @@ export const en = {
     add: "Add transaction",
     searchNotes: "Search notes…",
     month: "Month",
+    chooseMonth: "Choose another month",
+    applyMonth: "Apply",
     allTime: "All time",
     category: "Category",
     allCategories: "All categories",

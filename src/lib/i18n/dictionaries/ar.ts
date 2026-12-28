@@ -160,6 +160,8 @@ export const ar: Dictionary = {
     add: "إضافة معاملة",
     searchNotes: "ابحث في الملاحظات…",
     month: "الشهر",
+    chooseMonth: "اختر شهرًا آخر",
+    applyMonth: "تطبيق",
     allTime: "كل الأوقات",
     category: "الفئة",
     allCategories: "كل الفئات",

@@ -39,7 +39,9 @@ export default async function TransactionsPage({
   const q = typeof sp.q === "string" ? sp.q : "";
   const accountId = typeof sp.accountId === "string" ? sp.accountId : "";
   const categoryId = typeof sp.categoryId === "string" ? sp.categoryId : "";
-  const month = typeof sp.month === "string" ? sp.month : "";
+  // Only an explicit "all" removes the date bounds from both rows and totals.
+  const period = sp.month === "all" ? null : reportRange(typeof sp.month === "string" ? sp.month : undefined, df);
+  const month = period?.key ?? "all";
   const sort = sp.sort === "oldest" ? "oldest" : "newest";
   const direction = sort === "oldest" ? "asc" : "desc";
   const autoNew = sp.new === "1";
@@ -53,10 +55,7 @@ export default async function TransactionsPage({
       ? { contains: q }
       : { contains: q, mode: "insensitive" };
   }
-  if (month) {
-    const { start, end } = reportRange(month, df);
-    where.date = { gte: start, lte: end };
-  }
+  if (period) where.date = { gte: period.start, lte: period.end };
 
   const pageSize = 50;
   const page = typeof sp.page === "string" ? Number(sp.page) : 1;
@@ -179,8 +178,9 @@ export default async function TransactionsPage({
     .map((k) => ({ value: k, label: monthLabel(k, df) }))
     .reverse();
 
-  if (month && !months.some(option => option.value === month)) {
-    months.unshift({ value: month, label: reportRange(month, df).label });
+  const currentMonth = months[0].value;
+  if (period && !months.some(option => option.value === month)) {
+    months.unshift({ value: month, label: period.label });
   }
 
   return (
@@ -199,6 +199,7 @@ export default async function TransactionsPage({
         kind: c.kind as "INCOME" | "EXPENSE",
       }))}
       months={months}
+      currentMonth={currentMonth}
       filters={{ q, accountId, categoryId, month }}
       autoNew={autoNew}
     />

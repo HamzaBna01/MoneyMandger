@@ -160,6 +160,8 @@ export const fr: Dictionary = {
     add: "Ajouter une transaction",
     searchNotes: "Rechercher dans les notes…",
     month: "Mois",
+    chooseMonth: "Choisir un autre mois",
+    applyMonth: "Appliquer",
     allTime: "Toute la période",
     category: "Catégorie",
     allCategories: "Toutes les catégories",

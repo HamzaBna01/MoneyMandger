@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp, ArrowUpDown, CalendarDays, Wifi, CreditCard, Grid2X2, Plus, Search, SlidersHorizontal, Wallet, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -45,6 +46,7 @@ export function TransactionsClient({
   accounts,
   categories,
   months,
+  currentMonth,
   filters,
   autoNew,
 }: {
@@ -56,6 +58,7 @@ export function TransactionsClient({
   currency: string;
   accounts: AccountOption[];
   categories: CategoryOption[];
+  currentMonth: string;
   months: { value: string; label: string }[];
   filters: { q: string; accountId: string; categoryId: string; month: string };
   autoNew: boolean;
@@ -71,7 +74,8 @@ export function TransactionsClient({
   const [q, setQ] = useState(filters.q);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const hasFilters = Boolean(filters.month || filters.accountId || filters.categoryId || sort === "oldest");
+  const [chooseMonth, setChooseMonth] = useState(false);
+  const hasFilters = Boolean(filters.month !== currentMonth || filters.accountId || filters.categoryId || sort === "oldest");
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
 
@@ -92,7 +96,8 @@ export function TransactionsClient({
 
   function setParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (!value || value === ALL) params.delete(key);
+    if (!value || ((key === "categoryId" || key === "accountId") && value === ALL)
+      || (key === "month" && value === currentMonth)) params.delete(key);
     else params.set(key, value);
     if (key !== "page" && key !== "new") params.delete("page");
     params.delete("new");
@@ -197,10 +202,10 @@ export function TransactionsClient({
         <div id="transaction-filters" className={`gap-2 md:contents ${filtersOpen ? "grid" : "hidden"}`}>
           <FilterSelect
             icon={CalendarDays}
-            value={filters.month || ALL}
-            onChange={(v) => setParam("month", v)}
+            value={filters.month}
+            onChange={v => v === "custom" ? setChooseMonth(true) : setParam("month", v)}
             placeholder={t.month}
-            options={[{ value: ALL, label: t.allTime }, ...months]}
+            options={[...months, { value: "custom", label: t.chooseMonth }, { value: ALL, label: t.allTime }]}
           />
           <FilterSelect
             icon={Grid2X2}
@@ -226,8 +231,32 @@ export function TransactionsClient({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2">
+      <Dialog open={chooseMonth} onOpenChange={setChooseMonth}>
+        <DialogContent className="rounded-3xl p-5 sm:max-w-xs">
+          <DialogTitle className="pe-6">{t.chooseMonth}</DialogTitle>
+          <form className="grid gap-4" onSubmit={event => {
+            event.preventDefault();
+            const value = String(new FormData(event.currentTarget).get("month"));
+            setChooseMonth(false);
+            setParam("month", value);
+          }}>
+            <Input type="month" name="month" required aria-label={t.month} placeholder="YYYY-MM"
+              pattern="[0-9]{4}-(0[1-9]|1[0-2])" min="0001-01" max="9999-12"
+              defaultValue={/^\d{4}-\d{2}$/.test(filters.month) ? filters.month : currentMonth}
+              className="h-11 min-w-0 rounded-xl" />
+            <Button type="submit" className="h-11 rounded-full">{t.applyMonth}</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold leading-tight tracking-tight">{t.history}</h2>
+        <button type="button" aria-expanded={filtersOpen} aria-controls="transaction-filters"
+          onClick={() => setFiltersOpen(!filtersOpen)}
+          className="flex min-h-9 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-xs font-semibold text-primary md:hidden">
+          <CalendarDays className="size-3.5" />
+          {months.find(option => option.value === filters.month)?.label ?? t.allTime}
+        </button>
         <div className="hidden shrink-0 md:block">{sortSelect}</div>
       </div>
       {groups.length === 0 ? (

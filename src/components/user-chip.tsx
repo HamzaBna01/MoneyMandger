@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Settings, ChevronsUpDown } from "lucide-react";
+import { LogOut, Settings, ChevronsUpDown, House } from "lucide-react";
 import { ProfileAvatar } from "./profile-avatar";
 import {
   DropdownMenu,
@@ -24,14 +24,18 @@ export function UserChip({
   photo: string | null;
   householdName: string;
 }) {
-  const t = useDict().nav;
+  const { nav: t, settings } = useDict();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-xl border bg-card p-2 text-start backdrop-blur transition-colors hover:bg-accent">
-        <ProfileAvatar name={name} photo={photo} className="size-9" />
+        {photo ? (
+          <House className="size-9 shrink-0 rounded-xl bg-primary/10 p-2 text-primary" />
+        ) : (
+          <ProfileAvatar name={name} className="size-9" />
+        )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{name}</p>
-          <p className="truncate text-xs text-muted-foreground">{householdName}</p>
+          <p className="truncate text-sm font-medium">{photo ? householdName : name}</p>
+          <p className="truncate text-xs text-muted-foreground">{photo ? settings.household : householdName}</p>
         </div>
         <ChevronsUpDown className="size-4 text-muted-foreground" />
       </DropdownMenuTrigger>
