@@ -19,9 +19,9 @@ type Action = (prev: AuthFormState, formData: FormData) => Promise<AuthFormState
 function BrandPanel() {
   const t = useDict().auth;
   return (
-    <div className="relative isolate flex min-h-32 flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_at_90%_45%,#628d32,#24441e_55%,#102718)] p-6 text-white lg:min-h-[580px] lg:p-10">
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(ellipse_at_85%_55%,transparent_0_17px,#deff9b1a_18px,transparent_19px_25px)]" />
-      <Logo className="[&_span:first-child]:bg-lime-200 [&_span:first-child]:text-[#183414]" />
+    <div className="relative isolate flex min-h-32 flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_at_90%_45%,var(--ink),var(--hero-start)_55%,var(--hero-end))] p-6 text-white lg:min-h-[580px] lg:p-10">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(ellipse_at_85%_55%,transparent_0_17px,var(--etch)_18px,transparent_19px_25px)]" />
+      <Logo className="[&_span:first-child]:bg-[var(--light)] [&_span:first-child]:text-[color:var(--hero-end)]" />
       <div aria-hidden dir="ltr" className="absolute right-3 top-10 w-[42%] max-w-56 rtl:right-auto rtl:left-3 lg:static lg:mx-auto lg:my-14 lg:w-[85%] lg:max-w-xs">
         <div className="relative [container-type:inline-size] [&_strong]:hidden [&>div>span]:rounded-[5cqw] [&>div>span]:text-[5.8cqw]">
           <div className="absolute inset-0 translate-x-[8%] -translate-y-[13%] rotate-12 shadow-2xl">
@@ -68,7 +68,7 @@ export function AuthForm({ mode, action, googleEnabled, googleError, resetSucces
   const icon = "pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground";
 
   return (
-    <main className="grid w-full max-w-lg overflow-hidden rounded-3xl border bg-popover shadow-[0_20px_70px_-32px_#12240955] lg:max-w-5xl lg:grid-cols-[0.95fr_1.05fr]">
+    <main className="grid w-full max-w-lg overflow-hidden rounded-3xl border bg-popover shadow-[0_20px_70px_-32px_var(--shadow-tint)] lg:max-w-5xl lg:grid-cols-[0.95fr_1.05fr]">
       <BrandPanel />
       <section className="flex items-center px-5 py-7 sm:p-10 lg:p-12">
         <div className="mx-auto w-full min-w-0 max-w-sm">

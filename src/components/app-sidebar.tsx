@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AppearancePicker } from "@/components/appearance";
 import { NavProfile } from "@/components/nav-profile";
 import { MoneyToggle } from "./money-visibility";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -30,10 +31,11 @@ export function AppSidebar({
 
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-e bg-sidebar backdrop-blur-2xl md:flex">
-      <div className="flex items-center justify-between gap-2 px-3 py-4">
+      <div className="flex items-center justify-between gap-1 px-2.5 py-4">
         <NavProfile name={name} photo={photo} />
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5 md:gap-0 md:[&>button]:size-7.5">
           <MoneyToggle />
+          <AppearancePicker />
           <LanguageSwitcher />
           <ThemeToggle />
         </div>

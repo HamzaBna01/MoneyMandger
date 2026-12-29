@@ -91,14 +91,14 @@ export function RecurringClient({
         )}
       </header>
 
-      <section className="grid min-w-0 items-center gap-6 overflow-hidden rounded-3xl border bg-linear-to-br from-[#254226] to-[#112317] p-4 text-white shadow-lg shadow-black/10 sm:p-6 xl:grid-cols-[2fr_3fr] xl:gap-10 dark:from-[#242739] dark:to-[#161826]">
+      <section className="grid min-w-0 items-center gap-6 overflow-hidden rounded-3xl border bg-linear-to-br from-[var(--hero-start)] to-[var(--hero-end)] p-4 text-white shadow-lg shadow-black/10 sm:p-6 xl:grid-cols-[2fr_3fr] xl:gap-10">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <CalendarDays className="size-5 text-lime-200" />{selected?.fullDate ?? t.week}
+            <CalendarDays className="size-5 text-[color:var(--light)]" />{selected?.fullDate ?? t.week}
           </h2>
           <dl className="mt-5 grid grid-cols-2 divide-x divide-white/15">
             {([
-              ["income", dict.reports.income, ArrowDownLeft, "text-lime-200"],
+              ["income", dict.reports.income, ArrowDownLeft, "text-[color:var(--light)]"],
               ["spending", dict.reports.expense, ArrowUpRight, "text-rose-300"],
             ] as const).map(([key, label, Icon, color]) => (
               <div key={key} className="min-w-0 first:pe-2 last:ps-4">
@@ -117,12 +117,12 @@ export function RecurringClient({
             <button key={day.key} type="button" aria-pressed={day === selected}
               aria-label={day.fullDate + " · " + fmt(t.scheduled, { count: day.ids.length })}
               onClick={() => setDate(day === selected ? null : day.key)}
-              className={cn("flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-white/7 py-3 transition-colors hover:bg-white/15 aria-pressed:bg-lime-200 aria-pressed:text-[#172410]",
-                i === 0 && "ring-1 ring-inset ring-lime-200/70")}>
+              className={cn("flex min-w-0 flex-col items-center gap-1 rounded-2xl bg-white/7 py-3 transition-colors hover:bg-white/15 aria-pressed:bg-[var(--light)] aria-pressed:text-[color:var(--hero-end)]",
+                i === 0 && "ring-1 ring-inset ring-[var(--light)]/70")}>
               <span className="w-full truncate text-[10px] opacity-85 sm:text-xs">{day.label}</span>
               <span className="text-base font-semibold sm:text-xl">{day.day}</span>
               <span className="flex h-1.5 gap-1" aria-hidden>
-                {day.income > 0 && <span className={cn("size-1.5 rounded-full", selected === day ? "bg-green-800" : "bg-lime-200")} />}
+                {day.income > 0 && <span className={cn("size-1.5 rounded-full", selected === day ? "bg-[var(--ink)]" : "bg-[var(--light)]")} />}
                 {day.spending > 0 && <span className={cn("size-1.5 rounded-full", selected === day ? "bg-rose-700" : "bg-rose-300")} />}
               </span>
             </button>

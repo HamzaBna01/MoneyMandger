@@ -96,8 +96,8 @@ export function InstallApp({ placement }: { placement: "home" | "settings" }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false}
           className="max-h-[92dvh] gap-0 overflow-y-auto rounded-[1.75rem] p-0 sm:max-w-sm">
-          <div className="relative isolate grid place-items-center overflow-hidden bg-linear-to-br from-[#18351f] to-[#0b2118] py-7">
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(circle_at_center,#b8fa511f_0_1px,transparent_1px_15px),radial-gradient(circle_at_center,#a0df493b,transparent_70%)]" />
+          <div className="relative isolate grid place-items-center overflow-hidden bg-linear-to-br from-[var(--hero-start)] to-[var(--hero-end)] py-7">
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(circle_at_center,var(--etch)_0_1px,transparent_1px_15px),radial-gradient(circle_at_center,var(--hero-haze),transparent_70%)]" />
             <AppIcon size={72} />
             <Button type="button" variant="ghost" size="icon" aria-label={t.close} onClick={() => setOpen(false)}
               className="absolute end-2 top-2 size-10 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white">

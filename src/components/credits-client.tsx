@@ -44,9 +44,9 @@ function CreditOverview({ credits, currency }: { credits: CreditView[]; currency
   const t = useDict().credits;
   const balances = outstandingBalances(credits, currency);
   return (
-    <section aria-label={t.remaining} className="relative isolate flex min-h-44 items-center overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-br from-[#23432b] to-[#0a2019] text-white shadow-lg shadow-black/10 sm:min-h-48 dark:from-[#1c271e] dark:to-[#0d1219]">
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_20%,#caff4030,transparent_62%)] rtl:-scale-x-100" />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(ellipse_at_88%_134%,transparent_0_9px,#d4ff3a1a_10px,transparent_11px_17px)] mask-l-from-15% rtl:-scale-x-100" />
+    <section aria-label={t.remaining} className="relative isolate flex min-h-44 items-center overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-br from-[var(--hero-start)] to-[var(--hero-end)] text-white shadow-lg shadow-black/10 sm:min-h-48">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_20%,var(--hero-haze),transparent_62%)] rtl:-scale-x-100" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(ellipse_at_88%_134%,transparent_0_9px,var(--etch)_10px,transparent_11px_17px)] mask-l-from-15% rtl:-scale-x-100" />
       <dl className="grid min-w-0 flex-1 gap-4 py-5 ps-5 sm:ps-8 md:grid-cols-2 md:items-start md:gap-6">
         {(["LENT", "BORROWED"] as const).map(key => {
           const incoming = key === "LENT";
@@ -54,7 +54,7 @@ function CreditOverview({ credits, currency }: { credits: CreditView[]; currency
           return (
             <div key={key} className="min-w-0 md:last:border-s md:last:border-white/20 md:last:ps-6">
               <dt className="flex items-center gap-2 text-[13px] font-medium text-white/90 sm:text-sm">
-                <Arrow className={cn("size-6 shrink-0 rounded-full p-1", incoming ? "bg-[#d4ff3a] text-[#243009]" : "bg-[#ffd38a] text-[#663909]")} />
+                <Arrow className={cn("size-6 shrink-0 rounded-full p-1", incoming ? "bg-[var(--light)] text-[color:var(--hero-end)]" : "bg-[#ffd38a] text-[#663909]")} />
                 {incoming ? t.receivable : t.payable}
               </dt>
               {balances.map(balance => (
@@ -66,7 +66,7 @@ function CreditOverview({ credits, currency }: { credits: CreditView[]; currency
           );
         })}
       </dl>
-      <div aria-hidden className="me-[3%] w-[38%] max-w-60 self-stretch bg-[url(/credit-scale.svg)] bg-contain bg-center bg-no-repeat sm:my-3 md:w-[27%] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90 motion-safe:duration-500" />
+      <div aria-hidden className="me-[3%] w-[38%] max-w-60 self-stretch palette-art bg-[url(/credit-scale.svg)] bg-contain bg-center bg-no-repeat sm:my-3 md:w-[27%] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90 motion-safe:duration-500" />
     </section>
   );
 }
@@ -103,7 +103,7 @@ function CreditCard({ credit, editable, open }: {
   const overdue = credit.status === "OVERDUE";
   const initials = credit.contactName.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join("").toUpperCase();
   return (
-    <li className="flex min-w-0 flex-col justify-between gap-4 rounded-3xl border bg-popover/95 p-4 shadow-[0_12px_32px_-25px_#19320855] transition-colors hover:border-primary/25 sm:p-5">
+    <li className="flex min-w-0 flex-col justify-between gap-4 rounded-3xl border bg-popover/95 p-4 shadow-[0_12px_32px_-25px_var(--shadow-tint)] transition-colors hover:border-primary/25 sm:p-5">
       <div className="flex items-center gap-2 min-[365px]:gap-2.5">
         <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-2xl text-sm font-bold min-[365px]:size-11",
           lent ? "bg-primary/12 text-primary" : "bg-warning/15 text-amber-800 dark:text-warning")}>{initials}</span>

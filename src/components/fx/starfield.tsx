@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
+import { useAppearance } from "../appearance";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,11 +11,15 @@ import { cn } from "@/lib/utils";
  */
 export function Starfield({ className }: { className?: string }) {
   const { resolvedTheme } = useTheme();
+  const { palette, finish, reduced, oled } = useAppearance();
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
-    if (resolvedTheme !== "dark") return;
+    if (resolvedTheme !== "dark" || reduced || oled || finish === "pro") return;
+    const styles = getComputedStyle(document.documentElement);
+    const star = styles.getPropertyValue("--light").trim();
+    const flare = styles.getPropertyValue("--flare").trim();
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
@@ -66,7 +71,7 @@ export function Starfield({ className }: { className?: string }) {
         const twinkle = 0.55 + 0.45 * Math.sin(t * (0.8 + s.r * 2) + s.tw);
         const size = 0.4 + depth * 1.3;
         ctx.globalAlpha = (0.25 + 0.75 * depth) * twinkle;
-        ctx.fillStyle = s.r > 0.93 ? "#d4ff3a" : s.r > 0.86 ? "#9be7ff" : "#ffffff";
+        ctx.fillStyle = s.r > 0.93 ? star : s.r > 0.86 ? flare : "#ffffff";
         ctx.beginPath();
         ctx.arc(x, y2, size, 0, Math.PI * 2);
         ctx.fill();
@@ -90,8 +95,8 @@ export function Starfield({ className }: { className?: string }) {
           shooter.x - shooter.vx * 14,
           shooter.y - shooter.vy * 14
         );
-        grad.addColorStop(0, `rgba(230,255,170,${shooter.life})`);
-        grad.addColorStop(1, "rgba(230,255,170,0)");
+        grad.addColorStop(0, star + Math.round(shooter.life * 255).toString(16).padStart(2, "0"));
+        grad.addColorStop(1, star + "00");
         ctx.strokeStyle = grad;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -126,7 +131,7 @@ export function Starfield({ className }: { className?: string }) {
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("pointermove", onMove);
     };
-  }, [resolvedTheme]);
+  }, [resolvedTheme, palette, finish, oled, reduced]);
 
   return (
     <canvas

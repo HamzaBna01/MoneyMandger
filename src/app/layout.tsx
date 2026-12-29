@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import "./appearance.css";
+import { cookies } from "next/headers";
+import { AppearanceProvider } from "@/components/appearance";
+import { appearanceCookie, parseAppearance } from "@/lib/appearance";
 import { ThemeProvider } from "@/components/theme-provider";
 import { LoginTransition } from "@/components/fx/login-transition";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -34,9 +38,14 @@ export default async function RootLayout({
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   const dir = localeDir[locale];
+  const appearance = parseAppearance((await cookies()).get(appearanceCookie)?.value);
 
   return (
     <html
+      data-palette={appearance.palette}
+      data-oled={appearance.oled}
+      data-reduced={appearance.reduced}
+      data-finish={appearance.finish}
       lang={locale}
       dir={dir}
       suppressHydrationWarning
@@ -50,9 +59,11 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <I18nProvider dict={dict} locale={locale}>
-            <LoginTransition />
-            {children}
-            <Toaster richColors position="top-center" />
+            <AppearanceProvider initial={appearance}>
+              <LoginTransition />
+              {children}
+              <Toaster richColors position="top-center" />
+            </AppearanceProvider>
           </I18nProvider>
         </ThemeProvider>
       </body>

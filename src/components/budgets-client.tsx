@@ -16,7 +16,7 @@ import { fmt } from "@/lib/i18n/interpolate";
 import { budgetUsage, groupBudgets, type BudgetCategory, type LimitedCategory } from "@/lib/budgets";
 import { cn } from "@/lib/utils";
 
-const panel = "min-w-0 overflow-hidden rounded-3xl border bg-popover/90 shadow-[0_12px_36px_-26px_#19320844]";
+const panel = "min-w-0 overflow-hidden rounded-3xl border bg-popover/90 shadow-[0_12px_36px_-26px_var(--shadow-tint)]";
 const sortOptions = {
   budgeted: ["usage", "spent", "name"],
   notBudgeted: ["spent", "name"],
@@ -36,12 +36,12 @@ function Overview({ spent, limit, currency }: { spent: number; limit: number; cu
   const { remaining, fill, label } = budgetUsage(spent, limit);
   const over = remaining < 0;
   return (
-    <section className="relative isolate grid grid-cols-[minmax(0,1fr)_32%] items-center gap-x-2 gap-y-4 overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-br from-[#24432c] to-[#0b2118] p-5 text-white shadow-lg shadow-black/10 sm:grid-cols-[minmax(0,1fr)_min(32%,10rem)] sm:gap-x-4 sm:px-7 xl:grid-cols-[1fr_1.2fr_11rem] xl:gap-9 xl:px-9 dark:from-[#1b231e] dark:to-[#10121b]">
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_95%_0%,#baff4426,transparent_63%)] rtl:-scale-x-100" />
-      <div aria-hidden className="absolute inset-y-0 end-0 -z-10 w-3/4 bg-[repeating-radial-gradient(ellipse_at_100%_145%,transparent_0_9px,#d4ff3a1a_10px,transparent_11px_16px)] mask-l-from-20% rtl:-scale-x-100" />
+    <section className="relative isolate grid grid-cols-[minmax(0,1fr)_32%] items-center gap-x-2 gap-y-4 overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-br from-[var(--hero-start)] to-[var(--hero-end)] p-5 text-white shadow-lg shadow-black/10 sm:grid-cols-[minmax(0,1fr)_min(32%,10rem)] sm:gap-x-4 sm:px-7 xl:grid-cols-[1fr_1.2fr_11rem] xl:gap-9 xl:px-9">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_95%_0%,var(--hero-haze),transparent_63%)] rtl:-scale-x-100" />
+      <div aria-hidden className="absolute inset-y-0 end-0 -z-10 w-3/4 bg-[repeating-radial-gradient(ellipse_at_100%_145%,transparent_0_9px,var(--etch)_10px,transparent_11px_16px)] mask-l-from-20% rtl:-scale-x-100" />
       <div className="min-w-0">
         <h2 className="flex items-center gap-2 text-sm font-medium text-white/85">
-          <Wallet className={cn("size-4 shrink-0", over ? "text-rose-300" : "text-[#d4ff3a]")} />
+          <Wallet className={cn("size-4 shrink-0", over ? "text-rose-300" : "text-[color:var(--light)]")} />
           {over ? t.overLimit : t.remaining}
         </h2>
         <p dir="ltr" className={cn("mt-1.5 text-[clamp(1.45rem,7vw,2.25rem)] leading-tight font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] rtl:text-right", over && "text-rose-300")}>
@@ -53,7 +53,7 @@ function Overview({ spent, limit, currency }: { spent: number; limit: number; cu
         {([["spent", spent], ["totalLimit", limit]] as const).map(([key, value]) => (
           <div key={key} className="min-w-0 last:border-s last:border-white/15 last:ps-4 xl:border-s xl:border-white/15 xl:ps-7 xl:last:ps-7">
             <dt className="flex items-center gap-1.5 text-xs text-white/75 xl:text-sm">
-              <span className={cn("size-1.5 shrink-0 rounded-full", key === "spent" ? "bg-[#d4ff3a]" : "bg-white/65")} />
+              <span className={cn("size-1.5 shrink-0 rounded-full", key === "spent" ? "bg-[var(--light)]" : "bg-white/65")} />
               {t[key]}
             </dt>
             <dd className="mt-1 text-sm font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-base xl:text-xl">
@@ -68,7 +68,7 @@ function Overview({ spent, limit, currency }: { spent: number; limit: number; cu
           <g fill="none" strokeWidth="10" strokeLinecap="round" transform="rotate(135 64 64)">
             <circle cx="64" cy="64" r="51" pathLength="100" stroke="white" strokeOpacity="0.13" strokeDasharray="75 100" />
             {fill > 0 && (
-              <circle cx="64" cy="64" r="51" pathLength="100" stroke={over ? "#ff7888" : "#d4ff3a"}
+              <circle cx="64" cy="64" r="51" pathLength="100" stroke={over ? "#ff7888" : "var(--light)"}
                 strokeDasharray={`${fill * 0.75} 100`} className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-500" />
             )}
           </g>
@@ -77,7 +77,7 @@ function Overview({ spent, limit, currency }: { spent: number; limit: number; cu
               stroke="white" strokeOpacity={i % 5 === 0 ? 0.75 : 0.32} strokeWidth="1.3" />
           ))}
           <circle cx="64" cy="13" r="4.5" transform={`rotate(${fill * 2.7 - 135} 64 64)`}
-            stroke="white" strokeWidth="2" fill={over ? "#e2445c" : "#64860c"} />
+            stroke="white" strokeWidth="2" fill={over ? "#e2445c" : "var(--ink)"} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className={cn("font-bold tracking-tight tabular-nums", label.length > 4 ? "text-sm sm:text-xl" : "text-lg sm:text-3xl")}>{label}</span>

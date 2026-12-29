@@ -7,6 +7,7 @@ import { requireHousehold } from "@/lib/session";
 import { materializeDueRules } from "@/lib/recurring";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
+import { AppearancePicker } from "@/components/appearance";
 import { NavProfile } from "@/components/nav-profile";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -51,8 +52,9 @@ export default async function DashboardLayout({
           {/* Mobile top bar */}
           <header className="flex items-center justify-between gap-2 border-b bg-background/60 px-4 py-3 backdrop-blur-xl md:hidden">
             <NavProfile name={userName} photo={avatar} />
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-0.5 md:gap-0 md:[&>button]:size-7.5">
               <MoneyToggle />
+              <AppearancePicker />
               <LanguageSwitcher />
               <ThemeToggle />
             </div>

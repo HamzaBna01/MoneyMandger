@@ -1,11 +1,12 @@
 "use client";
 
+import { AppearanceSettings } from "./appearance";
 import { MoneyInput } from "@/components/money-visibility";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { InstallApp } from "@/components/install-app";
-import { Loader2, UserPlus, Trash2, Eye, EyeOff, Coins, House, Users, LockKeyhole, UserRound, ChevronRight, Mail } from "lucide-react";
+import { Loader2, UserPlus, Trash2, Eye, EyeOff, Coins, House, Users, LockKeyhole, UserRound, Palette, ChevronRight, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { GoogleButton } from "./google-button";
 import { connectGoogleAction } from "@/app/(auth)/actions";
@@ -80,7 +81,8 @@ export function SettingsClient({
   invites: InviteView[];
 }) {
   const t = useDict().settings;
-  const [personal, setPersonal] = useState(true);
+  const [tab, setTab] = useState(0);
+  const appearance = useDict().appearance;
   return (
     <div className="mx-auto max-w-5xl space-y-3 pb-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0 [&_[data-slot=card]]:rounded-3xl [&_[data-slot=card]]:bg-popover/95 [&_[data-slot=card]]:shadow-sm sm:[&_[data-slot=card]]:[--card-spacing:1.5rem] [&_[data-slot=card-title]]:font-semibold [&_input]:min-w-0 [&_input]:rounded-xl [&_input]:bg-background/65 [&_input:not([type=hidden])]:h-11">
       <header className="flex flex-col justify-between gap-2 sm:gap-4 lg:flex-row lg:items-center">
@@ -88,13 +90,13 @@ export function SettingsClient({
           <h1 className="text-[1.75rem] font-bold tracking-tight sm:text-3xl">{t.title}</h1>
           <p className="hidden text-sm text-muted-foreground sm:block">{t.subtitle}</p>
         </div>
-        <div className="grid grid-cols-2 gap-1 rounded-full border bg-muted/80 p-1 lg:min-w-80">
-          {[t.yourProfile, t.household].map((label, index) => {
-            const Icon = index ? House : UserRound;
-            const active = personal === (index === 0);
+        <div className="grid grid-cols-3 gap-1 rounded-3xl border bg-muted/80 p-1">
+          {[t.yourProfile, t.household, appearance.title].map((label, index) => {
+            const Icon = [UserRound, House, Palette][index];
+            const active = tab === index;
             return (
-              <button key={label} type="button" aria-pressed={active} onClick={() => setPersonal(index === 0)}
-                className={cn("flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-sm font-semibold transition-colors",
+              <button key={label} type="button" aria-pressed={active} onClick={() => setTab(index)}
+                className={cn("flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1 text-xs sm:flex-row sm:gap-2 sm:px-4 sm:text-sm font-semibold transition-colors",
                   active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                 <Icon className="size-4 shrink-0" />{label}
               </button>
@@ -103,7 +105,8 @@ export function SettingsClient({
         </div>
       </header>
 
-      <div hidden={!personal}>
+      {tab === 2 && <AppearanceSettings />}
+      <div hidden={tab !== 0}>
         <div className="grid items-start gap-3 lg:grid-cols-2 lg:gap-6">
           <ProfileCard profile={profile} />
           <div className="min-w-0 space-y-3">
@@ -112,7 +115,7 @@ export function SettingsClient({
           </div>
         </div>
       </div>
-      <div hidden={personal}>
+      <div hidden={tab !== 1}>
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <div className="min-w-0 space-y-5">
             <HouseholdCard household={household} disabled={!isOwner} />
@@ -272,11 +275,11 @@ function ProfileCard({ profile }: { profile: ProfileView }) {
 
   return (
     <Card className="gap-0 pt-0">
-      <div className="relative isolate overflow-hidden bg-linear-to-br from-[#23432b] to-[#0a2019] px-4 pt-3 pb-12 text-white sm:px-5 sm:pt-5 sm:pb-16">
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(ellipse_at_85%_160%,transparent_0_12px,#ddff7d22_13px,transparent_14px_20px),radial-gradient(ellipse_at_85%_95%,#8da93360,transparent_70%)] rtl:-scale-x-100" />
+      <div className="relative isolate overflow-hidden bg-linear-to-br from-[var(--hero-start)] to-[var(--hero-end)] px-4 pt-3 pb-12 text-white sm:px-5 sm:pt-5 sm:pb-16">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[repeating-radial-gradient(ellipse_at_85%_160%,transparent_0_12px,var(--etch)_13px,transparent_14px_20px),radial-gradient(ellipse_at_85%_95%,var(--hero-haze),transparent_70%)] rtl:-scale-x-100" />
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold">{t.yourProfile}</h2>
-          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#e4ffa3] ring-1 ring-white/20">{t.roles[profile.role]}</span>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[color:var(--pale)] ring-1 ring-white/20">{t.roles[profile.role]}</span>
         </div>
       </div>
       <CardContent className="relative -mt-12">

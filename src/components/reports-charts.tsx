@@ -16,7 +16,7 @@ type Totals = { income: number; expense: number };
 type Period = Totals & { label: string; fullLabel: string };
 type Category = { id: string; name: string; icon: string; value: number };
 
-const panel = "min-w-0 rounded-3xl border bg-card p-4 shadow-[0_8px_32px_-20px_#24371233] sm:p-6";
+const panel = "min-w-0 rounded-3xl border bg-card p-4 shadow-[0_8px_32px_-20px_var(--shadow-tint)] sm:p-6";
 const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
 
 export function CashFlow({ periods, currency }: {
@@ -53,7 +53,7 @@ export function CashFlow({ periods, currency }: {
 
   return (
     <div className="grid min-w-0 gap-3 sm:gap-5 xl:grid-cols-[1.25fr_1fr]">
-      <section className="min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-[#223d24] to-[#102214] px-5 pt-5 pb-4 text-white shadow-lg shadow-black/10 sm:px-7 sm:pt-6 dark:from-[#222435] dark:to-[#171925]">
+      <section className="min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-linear-to-br from-[var(--hero-start)] to-[var(--hero-end)] px-5 pt-5 pb-4 text-white shadow-lg shadow-black/10 sm:px-7 sm:pt-6">
         <div className="flex flex-wrap items-center justify-between gap-1 text-sm text-white/75">
           <h2 className="font-medium">{t.cashFlow}</h2>
           <span className="text-xs">{periods[index].fullLabel}</span>
@@ -61,18 +61,18 @@ export function CashFlow({ periods, currency }: {
         <p className="mt-1.5 text-[clamp(1.6rem,4vw,2.25rem)] leading-tight font-bold tracking-tight tabular-nums [overflow-wrap:anywhere]">
           <bdi dir="ltr"><MoneyValue>{formatSignedCents(net, currency)}</MoneyValue></bdi>
         </p>
-        <p className={cn("mt-1.5 text-sm font-medium", net < 0 ? "text-rose-300" : "text-lime-200")}>{insight}</p>
+        <p className={cn("mt-1.5 text-sm font-medium", net < 0 ? "text-rose-300" : "text-[color:var(--light)]")}>{insight}</p>
         <div dir="ltr" className="relative mx-1 mt-4 mb-7 h-28 sm:h-36" onMouseLeave={() => setHovered(null)}>
           <svg aria-hidden className="absolute size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
             <defs>
               <linearGradient id="net-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor="#bbfa52" stopOpacity=".42" />
-                <stop offset="1" stopColor="#95e342" stopOpacity=".01" />
+                <stop stopColor="var(--light)" stopOpacity=".42" />
+                <stop offset="1" stopColor="var(--light)" stopOpacity=".01" />
               </linearGradient>
             </defs>
             <path d={path + " L100 100 H0 Z"} fill="url(#net-fill)" />
             <path d={`M0 ${height(0)} H100`} stroke="white" strokeOpacity=".36" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />
-            <path d={path} fill="none" stroke="#c1f76b" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+            <path d={path} fill="none" stroke="var(--light)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
           </svg>
           <span aria-hidden className="absolute bottom-0 w-px bg-linear-to-b from-white/70 to-white/0"
             style={{ left: points[index].x + "%", top: points[index].y + "%" }} />
@@ -85,7 +85,7 @@ export function CashFlow({ periods, currency }: {
               style={{ left: points[i].x + "%" }}>
               <span aria-hidden style={{ top: points[i].y + "%" }}
                 className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full",
-                  i === index ? "size-3 bg-white shadow-[0_0_12px_white] ring-4 ring-white/20" : "size-1.5 bg-lime-200")} />
+                  i === index ? "size-3 bg-white shadow-[0_0_12px_white] ring-4 ring-white/20" : "size-1.5 bg-[var(--light)]")} />
               <span aria-hidden className={cn("absolute top-full left-1/2 mt-2 -translate-x-1/2 text-[10px] sm:text-xs",
                 i === index ? "font-bold text-white" : "text-white/65")}>{period.label}</span>
               <span className="sr-only">{period.fullLabel} {t.net} <MoneyAmount cents={balances[i]} currency={currency} /></span>
@@ -98,7 +98,7 @@ export function CashFlow({ periods, currency }: {
           const incoming = kind === "income";
           const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
           return (
-            <section key={kind} className={cn(panel, "flex flex-col px-3.5 dark:bg-[#1e2030]")}>
+            <section key={kind} className={cn(panel, "flex flex-col px-3.5 dark:bg-secondary")}>
               <h2 className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-muted-foreground">
                 <Icon className={cn("size-6 rounded-full p-1", incoming ? "bg-primary/10 text-primary" : "bg-rose-400/15 text-rose-600 dark:text-rose-300")} />
                 {t[kind]}
@@ -142,7 +142,7 @@ export function CashFlow({ periods, currency }: {
   );
 }
 
-const colors = ["#669935", "#de8952", "#32a39c", "#8c80d9", "#d8ac36", "#d76e8d", "#538dcc", "#90a07e"];
+const colors = ["var(--chart-1)", "#de8952", "#32a39c", "#8c80d9", "#d8ac36", "#d76e8d", "#538dcc", "#90a07e"];
 
 export function SpendingBreakdown({ data, currency, month, label }: {
   data: Category[]; currency: string; month: string; label: string;
@@ -202,7 +202,7 @@ export function SpendingBreakdown({ data, currency, month, label }: {
                 const Icon = iconFor(icon);
                 const content = (
                   <>
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: color + "20" }}>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `color-mix(in srgb, ${color} 13%, transparent)` }}>
                       <Icon className="size-[18px]" style={{ color }} />
                     </span>
                     <span className="min-w-0 flex-1">

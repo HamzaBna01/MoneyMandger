@@ -41,19 +41,19 @@ export function CategoriesClient({ categories, canEdit }: {
 
   return (
     <div className="space-y-5 pb-4 sm:space-y-6">
-      <header className="group relative isolate flex min-h-36 items-center overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-br from-[#24432c] to-[#0b2118] ps-5 text-white shadow-lg shadow-black/10 sm:min-h-48 sm:ps-9 dark:from-[#1b231e] dark:to-[#10121b]">
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_25%,#bdff4438,transparent_60%)] rtl:-scale-x-100" />
-        <div aria-hidden className="absolute inset-y-0 end-0 -z-10 w-4/5 bg-[repeating-radial-gradient(ellipse_at_76%_145%,transparent_0_8px,#d4ff3a20_9px,transparent_10px_17px)] mask-l-from-20% rtl:-scale-x-100" />
+      <header className="group relative isolate flex min-h-36 items-center overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-br from-[var(--hero-start)] to-[var(--hero-end)] ps-5 text-white shadow-lg shadow-black/10 sm:min-h-48 sm:ps-9">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_25%,var(--hero-haze),transparent_60%)] rtl:-scale-x-100" />
+        <div aria-hidden className="absolute inset-y-0 end-0 -z-10 w-4/5 bg-[repeating-radial-gradient(ellipse_at_76%_145%,transparent_0_8px,var(--etch)_9px,transparent_10px_17px)] mask-l-from-20% rtl:-scale-x-100" />
         <div className="shrink-0 space-y-4 py-5 sm:space-y-5">
           <h1 className="font-heading text-[clamp(1.5rem,7vw,2.5rem)] leading-tight font-bold tracking-tight">{t.title}</h1>
           {canEdit && (
-            <Button className="h-11 rounded-full bg-[#d4ff3a] px-3 text-xs font-bold text-[#162107] shadow-md hover:bg-[#e2ff78] min-[380px]:px-4 min-[380px]:text-sm sm:px-5"
+            <Button className="h-11 rounded-full bg-[var(--light)] px-3 text-xs font-bold text-[color:var(--hero-end)] shadow-md hover:bg-[var(--pale)] min-[380px]:px-4 min-[380px]:text-sm sm:px-5"
               aria-haspopup="dialog" onClick={() => setEditing({ name: "", icon: "circle", kind })}>
               <Plus className="size-4.5" />{t.add}
             </Button>
           )}
         </div>
-        <div aria-hidden className="ms-auto w-1/2 origin-[54%_20%] self-stretch bg-[url(/category-tags.svg)] motion-reduce:bg-[url(/category-tags.svg#still)] bg-contain bg-center bg-no-repeat sm:my-2 sm:me-[3%] sm:w-2/5 motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:-rotate-6" />
+        <div aria-hidden className="ms-auto w-1/2 origin-[54%_20%] self-stretch palette-art bg-[url(/category-tags.svg)] motion-reduce:bg-[url(/category-tags.svg#still)] bg-contain bg-center bg-no-repeat sm:my-2 sm:me-[3%] sm:w-2/5 motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:-rotate-6" />
       </header>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -107,7 +107,7 @@ export function CategoriesClient({ categories, canEdit }: {
             const style = cn(
               "group relative isolate flex h-full w-full min-w-0 items-center overflow-hidden focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
               grid
-                ? "flex-col gap-2.5 rounded-[1.35rem] border bg-popover/95 px-1.5 py-4 shadow-[0_8px_22px_-16px_#19320844] hover:border-primary/40 sm:gap-3 sm:px-3 sm:py-5 motion-safe:transition motion-safe:hover:-translate-y-1 motion-safe:active:scale-95"
+                ? "flex-col gap-2.5 rounded-[1.35rem] border bg-popover/95 px-1.5 py-4 shadow-[0_8px_22px_-16px_var(--shadow-tint)] hover:border-primary/40 sm:gap-3 sm:px-3 sm:py-5 motion-safe:transition motion-safe:hover:-translate-y-1 motion-safe:active:scale-95"
                 : "gap-3 px-4 py-3 text-start hover:bg-primary/5 sm:px-5"
             );
             const Action = canEdit ? Pencil : ChevronRight;

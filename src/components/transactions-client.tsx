@@ -134,8 +134,8 @@ export function TransactionsClient({
       <header className="relative isolate overflow-hidden py-2 md:rounded-2xl md:border md:border-primary/15 md:bg-card md:bg-linear-to-br md:from-primary/5 md:to-primary/10 md:p-6 md:text-card-foreground dark:md:from-transparent dark:md:to-primary/5">
         <div aria-hidden="true" className="pointer-events-none absolute end-0 top-1/2 -z-10 h-24 w-32 -translate-y-1/2 select-none sm:end-2 md:end-10 md:scale-125">
           <div className="absolute inset-y-0 left-6 right-1 rounded-[40%_14%_20%_40%] bg-primary/10" />
-          <div className="absolute left-11 top-10 h-12 w-20 rotate-12 rounded-[11px] border border-black/15 bg-linear-to-br from-[#59623d] to-[#222b14] dark:border-white/20 dark:from-[#575c64] dark:to-[#282a30] shadow-md" />
-          <div className="absolute left-8 top-6 h-12 w-20 -rotate-12 rounded-[11px] border border-primary/25 bg-linear-to-br from-neon via-primary to-[#344e12] text-primary-foreground shadow-lg shadow-primary/20 dark:from-lime-100 dark:to-neon">
+          <div className="absolute left-11 top-10 h-12 w-20 rotate-12 rounded-[11px] border border-black/15 bg-linear-to-br from-[var(--ink)] to-[var(--hero-end)] dark:border-white/20 shadow-md" />
+          <div className="absolute left-8 top-6 h-12 w-20 -rotate-12 rounded-[11px] border border-primary/25 bg-linear-to-br from-neon via-primary to-[var(--hero-start)] text-primary-foreground shadow-lg shadow-primary/20 dark:from-[var(--pale)] dark:to-neon">
             <span className="absolute left-2.5 top-2.5 h-2 w-3 rounded-xs bg-linear-to-br from-yellow-100 to-amber-200" />
             <Wifi className="absolute right-2 top-2 size-3.5 rotate-90" />
             <span className="absolute bottom-2.5 left-2.5 h-1 w-8 rounded-full bg-current" />
@@ -145,7 +145,7 @@ export function TransactionsClient({
             "left-1 top-10 size-3.5 -rotate-35 scale-y-75",
             "bottom-2 right-0 size-3 rotate-12",
           ].map((position) => (
-            <span key={position} className={`absolute grid place-items-center rounded-full border border-primary/40 bg-linear-to-br from-lime-100 via-neon to-primary shadow-sm shadow-primary/40 ${position}`}>
+            <span key={position} className={`absolute grid place-items-center rounded-full border border-primary/40 bg-linear-to-br from-[var(--pale)] via-neon to-primary shadow-sm shadow-primary/40 ${position}`}>
               <span className="h-1/2 w-2/5 rounded-full border border-primary-foreground/80" />
             </span>
           ))}

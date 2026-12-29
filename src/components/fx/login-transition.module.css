@@ -42,7 +42,7 @@
 
 .wallet {
   transform-origin: 170px 186px;
-  filter: drop-shadow(0 15px 12px rgb(11 22 4 / 23%));
+  filter: hue-rotate(var(--shift)) drop-shadow(0 15px 12px rgb(11 22 4 / 23%));
   animation: rise 640ms cubic-bezier(.19,.8,.25,1) both;
 }
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
+import { useAppearance } from "../appearance";
 import { cn } from "@/lib/utils";
 
 type Vec = { x: number; y: number; z: number };
@@ -48,6 +50,8 @@ export function OrbitGlobe({
   shares: number[];
   className?: string;
 }) {
+  const { resolvedTheme } = useTheme();
+  const { palette: selected, finish, reduced } = useAppearance();
   const ref = useRef<HTMLCanvasElement>(null);
   const sharesKey = shares.map((s) => s.toFixed(3)).join(",");
 
@@ -56,7 +60,20 @@ export function OrbitGlobe({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Read the color stops once per change, outside the animation loop.
+    const dark = document.documentElement.classList.contains("dark");
+    const styles = getComputedStyle(document.documentElement);
+    const palette = [...(dark ? SAT_COLORS_DARK : SAT_COLORS_LIGHT)];
+    palette[0] = styles.getPropertyValue("--chart-1").trim();
+    palette[1] = styles.getPropertyValue("--chart-2").trim();
+    const channels = palette[0].slice(1).match(/../g)?.map(hex => parseInt(hex, 16)) ?? [128, 128, 128];
+    const neon = channels.join(",");
+    const tint = (base: number, amount: number) =>
+      channels.map(value => Math.round(base * (1 - amount) + value * amount)).join(",");
+    const line = dark ? "205,220,230" : "35,48,65";
+    const tintInner = dark ? tint(16, 0.16) : tint(250, 0.09);
+    const tintEdge = tint(245, 0.16);
+    const reduce = reduced || finish === "pro" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const sats = (sharesKey ? sharesKey.split(",").map(Number) : [0.4, 0.3, 0.2]).map(
       (share, i) => ({
         ring: RINGS[i % RINGS.length],
@@ -94,10 +111,6 @@ export function OrbitGlobe({
     function draw(now: number) {
       if (!ctx || w === 0) return;
       const t = (now - start) / 1000;
-      const dark = document.documentElement.classList.contains("dark");
-      const neon = dark ? "212,255,58" : "106,154,0";
-      const line = dark ? "214,236,180" : "40,52,20";
-      const palette = dark ? SAT_COLORS_DARK : SAT_COLORS_LIGHT;
 
       tilt.x += (pointer.y * 0.2 - tilt.x) * 0.05;
       tilt.y += (pointer.x * 0.5 - tilt.y) * 0.05;
@@ -189,13 +202,13 @@ export function OrbitGlobe({
       // Globe body
       const body = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
       if (dark) {
-        body.addColorStop(0, "rgba(40,48,30,0.95)");
+        body.addColorStop(0, `rgba(${tintInner},0.95)`);
         body.addColorStop(0.7, "rgba(10,13,16,0.92)");
         body.addColorStop(1, "rgba(4,5,10,0.9)");
       } else {
         body.addColorStop(0, "rgba(255,255,255,0.95)");
-        body.addColorStop(0.75, "rgba(236,240,224,0.9)");
-        body.addColorStop(1, "rgba(220,228,200,0.9)");
+        body.addColorStop(0.75, `rgba(${tintInner},0.9)`);
+        body.addColorStop(1, `rgba(${tintEdge},0.9)`);
       }
       ctx.fillStyle = body;
       ctx.beginPath();
@@ -305,7 +318,7 @@ export function OrbitGlobe({
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("pointermove", onMove);
     };
-  }, [sharesKey]);
+  }, [sharesKey, selected, finish, reduced, resolvedTheme]);
 
   // Absolutely positioned so the canvas's pixel size never feeds back into layout.
   return (
