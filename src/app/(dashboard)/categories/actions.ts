@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireHousehold, canWrite } from "@/lib/session";
 import { categorySchema } from "@/lib/validations";
@@ -10,7 +10,8 @@ export interface ActionState {
   error?: string;
 }
 
-function revalidate() {
+function revalidate(householdId: string) {
+  updateTag("categories:" + householdId);
   for (const p of [
     "/",
     "/categories",
@@ -63,7 +64,7 @@ export async function saveCategory(
     return { error: "Could not save the category." };
   }
 
-  revalidate();
+  revalidate(householdId);
   return { ok: true };
 }
 
@@ -83,6 +84,6 @@ export async function deleteCategory(id: string): Promise<ActionState> {
     return { error: "Could not delete the category." };
   }
 
-  revalidate();
+  revalidate(householdId);
   return { ok: true };
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { MoneyValue } from "@/components/money-visibility";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,11 +18,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SwipeTransactionRow } from "@/components/swipe-transaction-row";
+import { loadMoreTransactions } from "@/app/(dashboard)/transactions/load-more";
 import { deleteTransaction } from "@/app/(dashboard)/transactions/actions";
 import { toast } from "sonner";
 import type { TxRowData } from "@/components/transaction-row";
 import {
-  TransactionDialog,
   type AccountOption,
   type CategoryOption,
   type TxInitial,
@@ -28,6 +30,8 @@ import {
 import { formatSignedCents } from "@/lib/money";
 import { useDict } from "@/components/i18n-provider";
 import { tCategory } from "@/lib/i18n/get-dictionary";
+
+const TransactionDialog = dynamic(() => import("./transaction-dialog").then(m => m.TransactionDialog));
 
 export interface TxGroup {
   label: string;
@@ -37,8 +41,8 @@ export interface TxGroup {
 const ALL = "all";
 
 export function TransactionsClient({
-  groups,
-  nextPage,
+  groups: firstGroups,
+  nextCursor: firstCursor,
   sort,
   income,
   expense,
@@ -51,7 +55,7 @@ export function TransactionsClient({
   autoNew,
 }: {
   groups: TxGroup[];
-  nextPage: number | null;
+  nextCursor: { date: Date; createdAt: Date; id: string } | null;
   sort: "newest" | "oldest";
   income: number;
   expense: number;
@@ -79,6 +83,40 @@ export function TransactionsClient({
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
 
+  // A filter change or server revalidation starts a fresh history. Ignore
+  // in-flight pages belonging to an earlier result, including after a save.
+  const [history, setHistory] = useState({ firstGroups, groups: firstGroups, nextCursor: firstCursor });
+  if (history.firstGroups !== firstGroups) {
+    setHistory({ firstGroups, groups: firstGroups, nextCursor: firstCursor });
+  }
+  const { groups, nextCursor } = history;
+
+  function loadMore() {
+    if (!nextCursor || pending) return;
+    startTransition(async () => {
+      try {
+        const batch = await loadMoreTransactions({ ...filters, sort }, nextCursor);
+        setHistory(current => {
+          if (current.firstGroups !== firstGroups || current.nextCursor !== nextCursor) return current;
+          // A transfer can straddle pages. Both legs resolve to the debit row ID.
+          const seen = new Set(current.groups.flatMap(group => group.items.map(item => item.row.id)));
+          const merged = [...current.groups];
+          for (const group of batch.groups) {
+            const items = group.items.filter(item => !seen.has(item.row.id));
+            if (!items.length) continue;
+            const last = merged.at(-1);
+            if (last?.label === group.label) {
+              merged[merged.length - 1] = { ...last, items: [...last.items, ...items] };
+            } else merged.push({ ...group, items });
+          }
+          return { firstGroups, groups: merged, nextCursor: batch.nextCursor };
+        });
+      } catch {
+        toast.error(t.loadFailed);
+      }
+    });
+  }
+
   function remove(id: string) {
     if (window.matchMedia("(width < 48rem)").matches && !window.confirm(t.confirmDelete)) return;
     startDelete(async () => {
@@ -99,7 +137,7 @@ export function TransactionsClient({
     if (!value || ((key === "categoryId" || key === "accountId") && value === ALL)
       || (key === "month" && value === currentMonth)) params.delete(key);
     else params.set(key, value);
-    if (key !== "page" && key !== "new") params.delete("page");
+    params.delete("page");
     params.delete("new");
     startTransition(() => router.replace(`/transactions?${params.toString()}`, { scroll: false }));
   }
@@ -287,9 +325,9 @@ export function TransactionsClient({
               </div>
             </section>
           ))}
-          {nextPage && (
+          {nextCursor && (
             <Button variant="outline" className="w-full" disabled={pending}
-              onClick={() => setParam("page", String(nextPage))}>
+              onClick={loadMore}>
               {pending ? dict.common.loading : t.loadMore}
             </Button>
           )}

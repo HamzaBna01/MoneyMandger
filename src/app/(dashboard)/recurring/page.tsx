@@ -1,3 +1,4 @@
+import { accountOptions, categoryOptions } from "@/lib/household-options";
 import { addDays, format, startOfDay } from "date-fns";
 import { canWrite, requireHousehold } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -20,8 +21,8 @@ export default async function RecurringPage() {
       where: { householdId },
       orderBy: { nextRun: "asc" },
     }),
-    prisma.account.findMany({ where: { householdId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    prisma.category.findMany({ where: { householdId }, select: { id: true, name: true, kind: true, icon: true }, orderBy: { name: "asc" } }),
+    accountOptions(householdId),
+    categoryOptions(householdId),
   ]);
 
   const accountNames = new Map(accounts.map(a => [a.id, a.name]));

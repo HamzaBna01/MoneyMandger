@@ -291,8 +291,12 @@ export function OrbitGlobe({
       drawSats(true);
     }
 
+    let lastFrame = 0;
     const loop = (now: number) => {
-      draw(now);
+      if (!document.documentElement.dataset.navigating && now - lastFrame >= 32) {
+        draw(now);
+        lastFrame = now;
+      }
       raf = visible && !document.hidden ? requestAnimationFrame(loop) : 0;
     };
     const wake = () => {

@@ -176,6 +176,7 @@ export const ar: Dictionary = {
     markMainAccount: "حدِّد واحدًا",
   },
   transactions: {
+    loadFailed: "تعذر تحميل المزيد من المعاملات. حاول مجددًا.",
     loadMore: "عرض المزيد من المعاملات",
     filters: "عوامل التصفية",
     edit: "تعديل",

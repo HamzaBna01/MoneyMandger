@@ -1,3 +1,6 @@
+import { timeReads } from "@/lib/performance";
+import { Suspense } from "react";
+import { categoryOptions } from "@/lib/household-options";
 import Link from "next/link";
 import { InstallApp } from "@/components/install-app";
 import { TrendingUp, TrendingDown, Plus, ArrowRight } from "lucide-react";
@@ -5,8 +8,7 @@ import { requireHousehold, canWrite } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { monthRange, previousMonthRange } from "@/lib/dates";
 import {
-  monthlyTotals,
-  spentByCategory,
+  periodTotals,
   monthlySavingsAverage,
   topSpendingCategories,
 } from "@/lib/queries";
@@ -40,18 +42,16 @@ export default async function DashboardPage() {
   const t = dict.dashboard;
 
   // Share the same account and category lookups across all dashboard widgets.
-  const [accounts, categories, [prevTotals, totals], recent, budgets, spentMap, savingsAvg] =
+  const finishReads = timeReads("dashboard");
+  const [accounts, categories, { totals: [prevTotals, totals], spent: spentMap }, recent, budgets] =
     await Promise.all([
       prisma.account.findMany({
         where: { householdId },
         select: { id: true, name: true, type: true, isPrimary: true, balanceCents: true,
           cardDesign: true, cardNetwork: true, cardNetworkName: true },
       }),
-      prisma.category.findMany({
-        where: { householdId },
-        select: { id: true, name: true, icon: true },
-      }),
-      monthlyTotals(householdId, [prev.start, start]),
+      categoryOptions(householdId),
+      periodTotals(householdId, [prev.start, start], new Date(end.getTime() + 1)),
       prisma.transaction.findMany({
         where: { account: { householdId } },
         orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -63,9 +63,8 @@ export default async function DashboardPage() {
         where: { householdId },
         select: { id: true, categoryId: true, limitCents: true },
       }),
-      spentByCategory(householdId, start, end),
-      monthlySavingsAverage(householdId),
     ]);
+  finishReads();
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const categoryById = new Map(categories.map(c => [c.id, c]));
   const topCategories = topSpendingCategories(spentMap, categoryById);
@@ -76,13 +75,12 @@ export default async function DashboardPage() {
     if (account.type === "SAVINGS") balances.savings += account.balanceCents;
   }
 
-  const savingsProjection = buildSavingsProjection({
+  const savingsInput = {
     currentCents: balances.savings,
-    monthlyAvgCents: savingsAvg,
     monthlyTargetCents: household.savingsMonthlyCents,
     goalDeadline: household.savingsGoalDeadline,
     goalBaselineCents: household.savingsGoalBaselineCents,
-  });
+  };
 
   // Month-over-month deltas. `higherIsGood` flips the colour: more income is
   // good, more spending is bad. No delta when there's no prior-month baseline
@@ -199,13 +197,16 @@ export default async function DashboardPage() {
       </div>
 
       <div className="reveal" style={stagger(4)}>
-        <SavingsCard
-          projection={savingsProjection}
-          currency={currency}
-          canEdit={role === "OWNER"}
-          dict={dict}
-          locale={locale}
-        />
+        <Suspense fallback={<div className="h-48 rounded-2xl bg-muted motion-safe:animate-pulse" />}>
+          <SavingsPanel
+            input={savingsInput}
+            householdId={accounts.some(a => a.type === "SAVINGS") ? householdId : null}
+            currency={currency}
+            canEdit={role === "OWNER"}
+            dict={dict}
+            locale={locale}
+          />
+        </Suspense>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -293,4 +294,13 @@ function EmptyHint({ text }: { text: string }) {
   return (
     <p className="py-8 text-center text-sm text-muted-foreground">{text}</p>
   );
+}
+
+async function SavingsPanel({ input, householdId, ...props }:
+  Omit<React.ComponentProps<typeof SavingsCard>, "projection"> & {
+    input: Omit<Parameters<typeof buildSavingsProjection>[0], "monthlyAvgCents">;
+    householdId: string | null;
+  }) {
+  const monthlyAvgCents = householdId ? await monthlySavingsAverage(householdId) : 0;
+  return <SavingsCard {...props} projection={buildSavingsProjection({ ...input, monthlyAvgCents })} />;
 }

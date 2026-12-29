@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Bell, BellRing, CalendarDays, Check, ChevronRight, HandCoins, History, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +12,7 @@ import { outstandingBalances, type CreditDirection, type CreditStatus } from "@/
 import { cn } from "@/lib/utils";
 import type { ReminderSettings } from "./device-notifications";
 import { CreditReminders } from "./credit-reminders";
-import { CreditDialog, type CreditMode } from "./credit-dialog";
+import type { CreditMode } from "./credit-dialog";
 
 export interface CreditAccount {
   id: string;
@@ -36,6 +38,8 @@ export interface CreditView {
   dueToday: boolean;
   upcoming: boolean;
 }
+
+const CreditDialog = dynamic(() => import("./credit-dialog").then(m => m.CreditDialog));
 
 const filters = ["open", "overdue", "settled"] as const;
 type Filter = typeof filters[number];

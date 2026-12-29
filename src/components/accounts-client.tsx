@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { MoneyAmount, useMoneyFormatter } from "@/components/money-visibility";
 import { useState, useSyncExternalStore } from "react";
 import { Layers, Pencil, Plus } from "lucide-react";
@@ -9,11 +11,12 @@ import type { CardAppearance } from "@/lib/card-appearance";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
-  AccountDialog,
   type AccountInitial,
 } from "@/components/account-dialog";
 import { useDict } from "@/components/i18n-provider";
 import { fmt } from "@/lib/i18n/interpolate";
+
+const AccountDialog = dynamic(() => import("./account-dialog").then(m => m.AccountDialog));
 
 export interface AccountView extends CardAppearance {
   id: string;

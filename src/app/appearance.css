@@ -238,3 +238,8 @@ input:checked + .palette-swatch {
 }
 :root.dark[data-oled="true"][data-finish] body { background: #000; }
 :root.dark[data-oled="true"] body::before { display: none; }
+
+:root[data-navigating] body::before,
+:root[data-navigating] :is(.hero-float, .hero-floor, .text-neon) {
+  animation-play-state: paused;
+}

@@ -110,8 +110,12 @@ export function Starfield({ className }: { className?: string }) {
       }
     }
 
+    let lastFrame = 0;
     const loop = (now: number) => {
-      draw(now);
+      if (!document.documentElement.dataset.navigating && now - lastFrame >= 32) {
+        draw(now);
+        lastFrame = now;
+      }
       raf = document.hidden ? 0 : requestAnimationFrame(loop);
     };
     const wake = () => {

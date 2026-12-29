@@ -176,6 +176,7 @@ export const ary: Dictionary = {
     markMainAccount: "حدّد واحد",
   },
   transactions: {
+    loadFailed: "ما قدرناش نحمّلو معاملات كثر. عاود جرّب.",
     loadMore: "عرض معاملات كثر",
     filters: "الفلاتر",
     edit: "بدّل",

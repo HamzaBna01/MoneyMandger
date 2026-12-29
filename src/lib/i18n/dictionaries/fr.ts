@@ -176,6 +176,7 @@ export const fr: Dictionary = {
     markMainAccount: "En désigner un",
   },
   transactions: {
+    loadFailed: "Impossible de charger la suite. Réessayez.",
     loadMore: "Afficher plus de transactions",
     filters: "Filtres",
     edit: "Modifier",

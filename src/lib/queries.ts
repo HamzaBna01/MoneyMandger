@@ -62,32 +62,32 @@ export function topSpendingCategories(
   });
 }
 
-export function monthlyTotals(householdId: string, starts: Date[]) {
-  if (!starts.length) return Promise.resolve([]);
-  return periodTotals(householdId, starts, addMonths(starts[starts.length - 1], 1));
-}
-
 /** Aggregate consecutive periods in one scan. The last boundary is exclusive. */
 export async function periodTotals(householdId: string, starts: Date[], end: Date) {
-  if (!starts.length) return [];
+  const spent = new Map<string, number>();
+  if (!starts.length) return { totals: [], spent };
   const mysql = process.env.DATABASE_URL?.startsWith("mysql://");
   const source = mysql
     ? Prisma.sql`FROM \`Transaction\` t JOIN Account a ON a.id = t.accountId WHERE a.householdId = ${householdId}`
     : Prisma.sql`FROM "Transaction" t JOIN "Account" a ON a.id = t."accountId" WHERE a."householdId" = ${householdId}`;
   const type = mysql ? Prisma.sql`t.type` : Prisma.sql`t.type::text`;
   const amount = mysql ? Prisma.sql`t.amountCents` : Prisma.sql`t."amountCents"`;
+  const category = mysql ? Prisma.sql`t.categoryId` : Prisma.sql`t."categoryId"`;
   const buckets = starts.map((_, i) => Prisma.sql`WHEN t.date < ${starts[i + 1] ?? end} THEN ${i}`);
-  const rows = await prisma.$queryRaw<{ bucket: bigint; type: string; total: bigint | Prisma.Decimal }[]>`
-    SELECT CASE ${Prisma.join(buckets, " ")} END AS bucket, ${type} AS type, SUM(${amount}) AS total
+  const rows = await prisma.$queryRaw<{ bucket: bigint; type: string; category: string | null; total: bigint | Prisma.Decimal }[]>`
+    SELECT CASE ${Prisma.join(buckets, " ")} END AS bucket, ${type} AS type,
+      CASE WHEN t.type = 'EXPENSE' AND t.date >= ${starts[starts.length - 1]} THEN ${category} END AS category,
+      SUM(${amount}) AS total
     ${source} AND t.type IN ('INCOME', 'EXPENSE')
       AND t.date >= ${starts[0]} AND t.date < ${end}
-    GROUP BY 1, 2
+    GROUP BY 1, 2, 3
   `;
   const totals = starts.map(() => ({ income: 0, expense: 0 }));
   for (const row of rows) {
-    totals[Number(row.bucket)][row.type === "INCOME" ? "income" : "expense"] = Number(row.total);
+    totals[Number(row.bucket)][row.type === "INCOME" ? "income" : "expense"] += Number(row.total);
+    if (row.category) spent.set(row.category, Number(row.total));
   }
-  return totals;
+  return { totals, spent };
 }
 
 /** Current total across SAVINGS-type accounts (money explicitly set aside). */

@@ -1,8 +1,9 @@
+import { timeReads } from "@/lib/performance";
 import { format, subDays, subMonths } from "date-fns";
 import { requireHousehold } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
+import { categoryOptions } from "@/lib/household-options";
 import { reportRange } from "@/lib/dates";
-import { periodTotals, spentByCategory } from "@/lib/queries";
+import { periodTotals } from "@/lib/queries";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary, tCategory } from "@/lib/i18n/get-dictionary";
 import { dateLocale } from "@/lib/i18n/date-locale";
@@ -26,15 +27,13 @@ export default async function ReportsPage({
   const goBack = (date: Date, count: number) =>
     monthly ? subMonths(date, count) : subDays(date, weekly ? count * 7 : count);
   const starts = Array.from({ length: 7 }, (_, i) => goBack(start, 6 - i));
-  const [categories, spent, totals] = await Promise.all([
-    prisma.category.findMany({
-      where: { householdId },
-      select: { id: true, name: true, icon: true },
-    }),
-    spentByCategory(householdId, start, end),
+  const finishReads = timeReads("reports");
+  const [categories, { spent, totals }] = await Promise.all([
+    categoryOptions(householdId),
     periodTotals(householdId, starts, new Date(end.getTime() + 1)),
   ]);
 
+  finishReads();
   const keyFor = (date: Date) => monthly ? format(date, "yyyy-MM")
     : (weekly ? "week-" : "day-") + format(date, "yyyy-MM-dd");
   const periods = totals.map((values, i) => ({

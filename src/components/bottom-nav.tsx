@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { NavigationLink } from "./navigation-link";
 import { usePathname } from "next/navigation";
 import { Plus, LogOut, Ellipsis } from "lucide-react";
 import { MOBILE_NAV_ITEMS, MOBILE_MORE_ITEMS } from "@/lib/nav";
@@ -67,13 +67,13 @@ export function BottomNav({
           <DockLink item={activity} active={slotActive[1]} label={dict.nav[activity.labelKey]} />
 
           <div className="flex justify-center">
-            <Link
+            <NavigationLink
               href="/transactions?new=1"
               aria-label={dict.dashboard.addTransaction}
               className="dock-add relative flex size-12 -translate-y-2 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background transition-transform duration-300 active:scale-90"
             >
               <Plus className="size-6" strokeWidth={2.5} />
-            </Link>
+            </NavigationLink>
           </div>
 
           <DockLink item={accounts} active={slotActive[3]} label={dict.nav[accounts.labelKey]} />
@@ -121,13 +121,13 @@ export function BottomNav({
             {MOBILE_MORE_ITEMS.map((item, i) => {
               const active = isActive(item.href);
               return (
-                <Link
+                <NavigationLink
                   key={item.href}
                   href={item.href}
                   onClick={() => setMoreOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "sheet-tile group flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-xs font-medium transition-colors active:scale-95",
+                    "sheet-tile relative group flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-xs font-medium transition-colors active:scale-95",
                     active
                       ? "border-primary/50 bg-primary/10 text-primary"
                       : "bg-card text-foreground hover:border-primary/40"
@@ -145,7 +145,7 @@ export function BottomNav({
                     <item.icon className="size-5" />
                   </span>
                   <span className="w-full truncate text-center">{dict.nav[item.labelKey]}</span>
-                </Link>
+                </NavigationLink>
               );
             })}
           </div>
@@ -177,7 +177,7 @@ function DockLink({
   label: string;
 }) {
   return (
-    <Link
+    <NavigationLink
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
@@ -189,6 +189,6 @@ function DockLink({
         className={cn("size-5 transition-transform duration-300", active && "-translate-y-0.5 scale-110")}
       />
       <span className="w-full truncate text-center">{label}</span>
-    </Link>
+    </NavigationLink>
   );
 }

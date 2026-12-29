@@ -1,3 +1,4 @@
+import { timeReads } from "./performance";
 import { cache } from "react";
 import type { Household, Role } from "@prisma/client";
 import { redirect } from "next/navigation";
@@ -20,7 +21,7 @@ export const requireHousehold = cache(async function requireHousehold() {
   const session = await requireSession();
   // Keep the permission check live, but fetch the household in the same round trip.
   type MembershipRow = Household & { role: Role; authVersion: number; userName: string };
-  const started = performance.now();
+  const finishReads = timeReads("household");
   const [membership] = process.env.DATABASE_URL?.startsWith("mysql://")
     ? await prisma.$queryRaw<MembershipRow[]>`
         SELECT h.*, m.role, u.name AS userName, u.authVersion FROM Membership m JOIN Household h ON h.id = m.householdId
@@ -30,10 +31,7 @@ export const requireHousehold = cache(async function requireHousehold() {
         SELECT h.*, m.role::text AS role, u.name AS "userName", u."authVersion" FROM "Membership" m JOIN "Household" h ON h.id = m."householdId"
         JOIN "User" u ON u.id = m."userId"
         WHERE m."userId" = ${session.user.id} LIMIT 1`;
-  const elapsed = Math.round(performance.now() - started);
-  if (elapsed >= 250) {
-    console.warn("Slow household lookup", { ms: elapsed, region: process.env.VERCEL_REGION });
-  }
+  finishReads();
   if (!membership) redirect("/login?expired=1");
   const { role, authVersion, userName, ...household } = membership;
   if (session.user.authVersion !== authVersion) redirect("/login?expired=1");

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireHousehold, canWrite } from "@/lib/session";
 import { accountSchema } from "@/lib/validations";
@@ -11,7 +11,8 @@ export interface ActionState {
   error?: string;
 }
 
-function revalidate() {
+function revalidate(householdId: string) {
+  updateTag("accounts:" + householdId);
   for (const p of ["/", "/accounts", "/transactions", "/reports", "/settings", "/credits"]) {
     revalidatePath(p);
   }
@@ -99,7 +100,7 @@ export async function saveAccount(
     return { error: "Could not save the account." };
   }
 
-  revalidate();
+  revalidate(householdId);
   return { ok: true };
 }
 
@@ -118,6 +119,6 @@ export async function deleteAccount(id: string): Promise<ActionState> {
     return { error: "Could not delete the account." };
   }
 
-  revalidate();
+  revalidate(householdId);
   return { ok: true };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavigationLink } from "./navigation-link";
 import { usePathname } from "next/navigation";
 import { AppearancePicker } from "@/components/appearance";
 import { NavProfile } from "@/components/nav-profile";
@@ -45,7 +45,7 @@ export function AppSidebar({
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           return (
-            <Link
+            <NavigationLink
               key={item.href}
               href={item.href}
               className={cn(
@@ -60,7 +60,7 @@ export function AppSidebar({
               )}
               <item.icon className="size-4.5 transition-transform duration-300 group-hover:scale-110" />
               {dict.nav[item.labelKey]}
-            </Link>
+            </NavigationLink>
           );
         })}
       </nav>

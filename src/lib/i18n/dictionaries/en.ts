@@ -177,6 +177,7 @@ export const en = {
     markMainAccount: "Mark one",
   },
   transactions: {
+    loadFailed: "Could not load more transactions. Try again.",
     loadMore: "Load more transactions",
     filters: "Filters",
     edit: "Edit",
