@@ -5,6 +5,7 @@ import {
   Target,
   PieChart,
   PiggyBank,
+  MoonStar,
   Repeat,
   Settings,
   Tags,
@@ -21,6 +22,7 @@ export interface NavItem {
   | "transactions"
   | "accounts"
   | "savings"
+  | "zakat"
   | "budgets"
   | "categories"
   | "reports"
@@ -38,6 +40,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/accounts", labelKey: "accounts", icon: Wallet },
   { href: "/budgets", labelKey: "budgets", icon: Target },
   { href: "/savings", labelKey: "savings", icon: PiggyBank },
+  { href: "/zakat", labelKey: "zakat", icon: MoonStar },
   { href: "/categories", labelKey: "categories", icon: Tags },
   { href: "/reports", labelKey: "reports", icon: PieChart },
   { href: "/recurring", labelKey: "recurring", icon: Repeat },
@@ -56,6 +59,7 @@ export const MOBILE_NAV_ITEMS: NavItem[] = [
 export const MOBILE_MORE_ITEMS: NavItem[] = [
   { href: "/budgets", labelKey: "budgets", icon: Target },
   { href: "/savings", labelKey: "savings", icon: PiggyBank },
+  { href: "/zakat", labelKey: "zakat", icon: MoonStar },
   { href: "/recurring", labelKey: "recurring", icon: Repeat },
   { href: "/credits", labelKey: "credits", icon: BadgeDollarSign },
   { href: "/categories", labelKey: "categories", icon: Tags },

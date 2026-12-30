@@ -163,9 +163,27 @@ model Membership {
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   pushDevices PushDevice[]
+  nisabTracker NisabTracker?
 
   @@unique([householdId, userId])
   @@index([userId])
+}
+
+model NisabTracker {
+  membershipId String @id
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  settings Json
+  reachedOn String?
+  updatedAt DateTime @updatedAt
+}
+
+// A shared daily quote in MAD cents per gram. Null while fetching.
+model NisabQuote {
+  day String @id
+  attemptedAt DateTime @default(now())
+  gold Int?
+  silver Int?
+  asOf DateTime?
 }
 
 model Contact {
