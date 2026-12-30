@@ -10,7 +10,6 @@ declare global {
   }
 }
 
-const preference = "barakah-install";
 const standaloneQuery = "(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)";
 
 function standalone() {
@@ -18,36 +17,22 @@ function standalone() {
     || matchMedia(standaloneQuery).matches;
 }
 
-function remember(value: string) {
-  try {
-    localStorage.setItem(preference, value);
-  } catch {
-    // Installation still works with site storage disabled.
-  }
-}
-
-export function snoozeInstall() {
-  remember(String(Date.now() + 14 * 86400000));
-}
-
-export function installSnoozed() {
-  try {
-    const value = localStorage.getItem(preference);
-    return value === "installed" || Number(value) > Date.now();
-  } catch {
-    return false;
-  }
-}
-
 function installed() {
   window.barakahInstallPrompt = undefined;
   window.barakahInstalled = true;
-  remember("installed");
   window.dispatchEvent(new Event("barakah-install-change"));
 }
 
 export function listenForInstall() {
-  if (standalone()) remember("installed");
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    const register = () => {
+      void navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Manual installation remains available if registration fails.
+      });
+    };
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
+  }
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     window.barakahInstallPrompt = event as InstallPrompt;

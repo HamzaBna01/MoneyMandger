@@ -100,7 +100,7 @@ export function BottomNav({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="rounded-t-[2rem] border-x-0 bg-popover/90 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] pt-3 backdrop-blur-2xl md:hidden"
+          className="max-h-[90dvh] overflow-y-auto rounded-t-[2rem] border-x-0 bg-popover/90 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] pt-3 backdrop-blur-2xl md:hidden"
         >
           <span aria-hidden className="mx-auto block h-1.5 w-12 rounded-full bg-muted-foreground/30" />
           <SheetTitle className="sr-only">{dict.nav.more}</SheetTitle>

@@ -13,7 +13,7 @@ export interface ActionState {
 
 function revalidate(householdId: string) {
   updateTag("accounts:" + householdId);
-  for (const p of ["/", "/accounts", "/transactions", "/reports", "/settings", "/credits"]) {
+  for (const p of ["/", "/accounts", "/transactions", "/reports", "/savings", "/settings", "/credits"]) {
     revalidatePath(p);
   }
 }

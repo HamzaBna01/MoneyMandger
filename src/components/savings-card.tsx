@@ -4,7 +4,7 @@ import { MoneyAmount, useMoneyFormatter } from "@/components/money-visibility";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Coins, Target, ArrowRight, AlertTriangle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatSignedCents } from "@/lib/money";
 import type { SavingsProjection } from "@/lib/savings";
@@ -35,17 +35,17 @@ export function SavingsCard({
   const yearLabel = format(new Date(), "yyyy", { locale: df });
 
   return (
-    <Card>
+    <Card className="rounded-3xl bg-gradient-to-br from-primary/10 to-transparent">
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
             <span className="flex size-8 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/25">
               <Coins className="size-4" />
             </span>
             {t.title}
-          </CardTitle>
+          </h1>
           {canEdit && (
-            <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/settings" />}>
+            <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/settings?tab=household#savings-goal" />}>
               {goal ? t.editGoal : t.setGoal}
               <ArrowRight className="size-4" />
             </Button>

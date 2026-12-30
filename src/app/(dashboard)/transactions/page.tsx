@@ -2,7 +2,7 @@ import { recentMonthKeys, monthLabel } from "@/lib/dates";
 import { getLocale } from "@/lib/i18n/server";
 import { dateLocale } from "@/lib/i18n/date-locale";
 import { TransactionsClient } from "@/components/transactions-client";
-import { transactionBatch } from "./history";
+import { historyType, transactionBatch } from "./history";
 
 export default async function TransactionsPage({
   searchParams,
@@ -12,13 +12,13 @@ export default async function TransactionsPage({
   const df = dateLocale(await getLocale());
   const sp = await searchParams;
 
+  const type = historyType.catch("all").parse(sp.type);
   const q = typeof sp.q === "string" ? sp.q : "";
   const accountId = typeof sp.accountId === "string" ? sp.accountId : "";
   const categoryId = typeof sp.categoryId === "string" ? sp.categoryId : "";
-  const sort = sp.sort === "oldest" ? "oldest" : "newest";
   const autoNew = sp.new === "1";
-  const { groups, nextCursor, accounts, categories, totals, currency, period } = await transactionBatch({
-    q, accountId, categoryId, sort, month: typeof sp.month === "string" ? sp.month : "",
+  const { groups, nextCursor, accounts, categories, totals, transferred, currency, period } = await transactionBatch({
+    type, q, accountId, categoryId, month: typeof sp.month === "string" ? sp.month : "",
   });
   const month = period?.key ?? "all";
   const months = recentMonthKeys(12)
@@ -35,7 +35,7 @@ export default async function TransactionsPage({
       key={autoNew ? "add" : "list"}
       groups={groups}
       nextCursor={nextCursor}
-      sort={sort}
+      transferred={transferred}
       income={totals.find((total) => total.type === "INCOME")?._sum.amountCents ?? 0}
       expense={totals.find((total) => total.type === "EXPENSE")?._sum.amountCents ?? 0}
       currency={currency}
@@ -47,7 +47,7 @@ export default async function TransactionsPage({
       }))}
       months={months}
       currentMonth={currentMonth}
-      filters={{ q, accountId, categoryId, month }}
+      filters={{ type, q, accountId, categoryId, month }}
       autoNew={autoNew}
     />
   );

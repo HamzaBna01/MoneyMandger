@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { MoneyToggle, MoneyVisibilityProvider } from "@/components/money-visibility";
 import { connection } from "next/server";
 import { requireHousehold } from "@/lib/session";
-import { materializeDueRules } from "@/lib/recurring";
+import { postDashboardRules } from "@/lib/recurring";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
 import { AppearancePicker } from "@/components/appearance";
@@ -30,7 +30,7 @@ export default async function DashboardLayout({
   // is loaded so rules are processed without any manual action.
   const [photo] = await Promise.all([
     prisma.profilePhoto.findUnique({ where: { userId }, select: { data: true } }),
-    materializeDueRules(householdId),
+    postDashboardRules(householdId),
   ]);
   const avatar = photoSource(photo);
 

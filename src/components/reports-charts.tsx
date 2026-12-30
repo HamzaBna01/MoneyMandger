@@ -196,6 +196,7 @@ export function SpendingBreakdown({ data, currency, month, label }: {
             </div>
           </div>
           <div className="min-w-0">
+            <h3 className="mb-1 text-sm font-semibold">{dict.dashboard.topSpending}</h3>
             <ul className="divide-y">
               {rows.map(({ id, name, icon, value }, i) => {
                 const color = colors[i % colors.length];

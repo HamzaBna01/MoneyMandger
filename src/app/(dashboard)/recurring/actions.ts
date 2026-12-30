@@ -14,7 +14,7 @@ export interface ActionState {
 }
 
 function revalidate() {
-  for (const p of ["/", "/recurring", "/transactions", "/accounts", "/reports"]) {
+  for (const p of ["/", "/recurring", "/transactions", "/accounts", "/reports", "/savings"]) {
     revalidatePath(p);
   }
 }

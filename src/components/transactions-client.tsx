@@ -27,7 +27,7 @@ import {
   type CategoryOption,
   type TxInitial,
 } from "@/components/transaction-dialog";
-import { formatSignedCents } from "@/lib/money";
+import { formatCents, formatSignedCents } from "@/lib/money";
 import { useDict } from "@/components/i18n-provider";
 import { tCategory } from "@/lib/i18n/get-dictionary";
 
@@ -43,9 +43,9 @@ const ALL = "all";
 export function TransactionsClient({
   groups: firstGroups,
   nextCursor: firstCursor,
-  sort,
   income,
   expense,
+  transferred,
   currency,
   accounts,
   categories,
@@ -56,7 +56,7 @@ export function TransactionsClient({
 }: {
   groups: TxGroup[];
   nextCursor: { date: Date; createdAt: Date; id: string } | null;
-  sort: "newest" | "oldest";
+  transferred: number;
   income: number;
   expense: number;
   currency: string;
@@ -64,7 +64,7 @@ export function TransactionsClient({
   categories: CategoryOption[];
   currentMonth: string;
   months: { value: string; label: string }[];
-  filters: { q: string; accountId: string; categoryId: string; month: string };
+  filters: { type: "all" | "INCOME" | "EXPENSE" | "TRANSFER"; q: string; accountId: string; categoryId: string; month: string };
   autoNew: boolean;
 }) {
   const router = useRouter();
@@ -79,7 +79,7 @@ export function TransactionsClient({
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [chooseMonth, setChooseMonth] = useState(false);
-  const hasFilters = Boolean(filters.month !== currentMonth || filters.accountId || filters.categoryId || sort === "oldest");
+  const hasFilters = Boolean(filters.type !== ALL || filters.month !== currentMonth || filters.accountId || filters.categoryId);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
 
@@ -95,7 +95,7 @@ export function TransactionsClient({
     if (!nextCursor || pending) return;
     startTransition(async () => {
       try {
-        const batch = await loadMoreTransactions({ ...filters, sort }, nextCursor);
+        const batch = await loadMoreTransactions(filters, nextCursor);
         setHistory(current => {
           if (current.firstGroups !== firstGroups || current.nextCursor !== nextCursor) return current;
           // A transfer can straddle pages. Both legs resolve to the debit row ID.
@@ -134,9 +134,19 @@ export function TransactionsClient({
 
   function setParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (!value || ((key === "categoryId" || key === "accountId") && value === ALL)
+    if (!value || ((key === "categoryId" || key === "accountId" || key === "type") && value === ALL)
       || (key === "month" && value === currentMonth)) params.delete(key);
     else params.set(key, value);
+    if (key === "type") {
+      const category = categories.find(c => c.id === filters.categoryId);
+      if (value !== ALL && category?.kind !== value) params.delete("categoryId");
+      setOpenRow(null);
+    }
+    if (key !== "q" && q !== filters.q) {
+      if (q) params.set("q", q);
+      else params.delete("q");
+    }
+    params.delete("sort");
     params.delete("page");
     params.delete("new");
     startTransition(() => router.replace(`/transactions?${params.toString()}`, { scroll: false }));
@@ -149,7 +159,7 @@ export function TransactionsClient({
     }, 350);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, searchParams]);
 
   function openAdd() {
     setOpenRow(null);
@@ -161,11 +171,6 @@ export function TransactionsClient({
     setEditing(init);
     setOpen(true);
   }
-
-  const sortSelect = (
-    <FilterSelect icon={ArrowUpDown} value={sort} onChange={(v) => setParam("sort", v)}
-      placeholder={t.sortOrder} options={[{ value: "newest", label: t.newest }, { value: "oldest", label: t.oldest }]} />
-  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -217,8 +222,8 @@ export function TransactionsClient({
         <Plus aria-hidden className="size-4" />{t.add}
       </Button>
 
-      <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-[1.5fr_repeat(3,minmax(0,1fr))]">
-        <div className="flex min-w-0 gap-2 md:col-span-3 lg:col-span-1">
+      <div className={filters.type === "TRANSFER" ? "grid gap-2 md:grid-cols-3 xl:grid-cols-[1.5fr_repeat(3,minmax(0,1fr))]" : "grid gap-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))]"}>
+        <div className="flex min-w-0 gap-2 md:col-span-full xl:col-span-1">
           <div className="relative min-w-0 flex-1">
             <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -246,15 +251,27 @@ export function TransactionsClient({
             options={[...months, { value: "custom", label: t.chooseMonth }, { value: ALL, label: t.allTime }]}
           />
           <FilterSelect
+            icon={ArrowUpDown}
+            value={filters.type}
+            onChange={value => setParam("type", value)}
+            placeholder={t.typeFilter}
+            options={[
+              { value: ALL, label: t.allTypes },
+              { value: "INCOME", label: t.income },
+              { value: "EXPENSE", label: t.expense },
+              { value: "TRANSFER", label: t.transfer },
+            ]}
+          />
+          {filters.type !== "TRANSFER" && <FilterSelect
             icon={Grid2X2}
             value={filters.categoryId || ALL}
             onChange={(v) => setParam("categoryId", v)}
             placeholder={t.category}
             options={[
               { value: ALL, label: t.allCategories },
-              ...categories.map((c) => ({ value: c.id, label: tCategory(dict, c.name) })),
+              ...categories.filter(c => filters.type === ALL || c.kind === filters.type).map((c) => ({ value: c.id, label: tCategory(dict, c.name) })),
             ]}
-          />
+          />}
           <FilterSelect
             icon={CreditCard}
             value={filters.accountId || ALL}
@@ -265,9 +282,22 @@ export function TransactionsClient({
               ...accounts.map((a) => ({ value: a.id, label: a.name })),
             ]}
           />
-          <div className="md:hidden">{sortSelect}</div>
         </div>
       </div>
+
+      {filters.type !== ALL && (
+        <dl aria-live="polite" aria-busy={pending} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3 sm:p-5">
+          <dt className="flex items-center gap-2 text-sm font-medium">
+            {filters.type === "INCOME" ? <ArrowDown className="size-5 text-positive-strong" />
+              : filters.type === "EXPENSE" ? <ArrowUp className="size-5 text-destructive" />
+              : <ArrowUpDown className="size-5 text-primary" />}
+            {filters.type === "INCOME" ? t.totalIncome : filters.type === "EXPENSE" ? t.totalExpense : t.totalTransfer}
+          </dt>
+          <dd dir="ltr" className="font-display text-xl font-bold tabular-nums [overflow-wrap:anywhere] sm:text-2xl">
+            <MoneyValue>{formatCents(filters.type === "INCOME" ? income : filters.type === "EXPENSE" ? expense : transferred, currency)}</MoneyValue>
+          </dd>
+        </dl>
+      )}
 
       <Dialog open={chooseMonth} onOpenChange={setChooseMonth}>
         <DialogContent className="rounded-3xl p-5 sm:max-w-xs">
@@ -295,7 +325,6 @@ export function TransactionsClient({
           <CalendarDays className="size-3.5" />
           {months.find(option => option.value === filters.month)?.label ?? t.allTime}
         </button>
-        <div className="hidden shrink-0 md:block">{sortSelect}</div>
       </div>
       {groups.length === 0 ? (
         <Card>

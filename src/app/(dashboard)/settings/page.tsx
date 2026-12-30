@@ -6,8 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { centsToInput } from "@/lib/money";
 import { SettingsClient, type MemberView } from "@/components/settings-client";
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
-  const { google } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ google?: string; tab?: string }> }) {
+  const { google, tab } = await searchParams;
   const { householdId, household, userId, role } = await requireHousehold();
 
   const [memberships, invites] = await Promise.all([
@@ -36,6 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <SettingsClient
+      showHousehold={tab === "household"}
       household={{ name: household.name, baseCurrency: household.baseCurrency }}
       savingsGoal={{
         amount: household.savingsMonthlyCents != null ? centsToInput(household.savingsMonthlyCents) : "",

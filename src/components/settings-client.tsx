@@ -66,6 +66,7 @@ function SaveButton({ label }: { label?: string }) {
 }
 
 export function SettingsClient({
+  showHousehold,
   household,
   savingsGoal,
   profile,
@@ -73,6 +74,7 @@ export function SettingsClient({
   members,
   invites,
 }: {
+  showHousehold: boolean;
   household: { name: string; baseCurrency: string };
   savingsGoal: { amount: string; deadline: string };
   profile: ProfileView;
@@ -81,7 +83,7 @@ export function SettingsClient({
   invites: InviteView[];
 }) {
   const t = useDict().settings;
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(showHousehold ? 1 : 0);
   const appearance = useDict().appearance;
   return (
     <div className="mx-auto max-w-5xl space-y-3 pb-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0 [&_[data-slot=card]]:rounded-3xl [&_[data-slot=card]]:bg-popover/95 [&_[data-slot=card]]:shadow-sm sm:[&_[data-slot=card]]:[--card-spacing:1.5rem] [&_[data-slot=card-title]]:font-semibold [&_input]:min-w-0 [&_input]:rounded-xl [&_input]:bg-background/65 [&_input:not([type=hidden])]:h-11">
@@ -111,7 +113,7 @@ export function SettingsClient({
           <ProfileCard profile={profile} />
           <div className="min-w-0 space-y-3">
             <ChangePasswordCard email={profile.email} />
-            <InstallApp placement="settings" />
+            <InstallApp />
           </div>
         </div>
       </div>
@@ -119,7 +121,7 @@ export function SettingsClient({
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <div className="min-w-0 space-y-5">
             <HouseholdCard household={household} disabled={!isOwner} />
-            <SavingsGoalCard goal={savingsGoal} disabled={!isOwner} />
+            <div id="savings-goal"><SavingsGoalCard goal={savingsGoal} disabled={!isOwner} /></div>
           </div>
           <MembersCard isOwner={isOwner} members={members} invites={invites} />
         </div>

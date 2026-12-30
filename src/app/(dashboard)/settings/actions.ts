@@ -90,6 +90,7 @@ export async function updateSavingsGoal(
         savingsGoalBaselineCents: null,
       },
     });
+    revalidatePath("/savings");
     revalidatePath("/settings");
     revalidatePath("/");
     return { ok: true, message: t.toast.savingsGoalCleared };
@@ -123,6 +124,7 @@ export async function updateSavingsGoal(
     },
   });
 
+  revalidatePath("/savings");
   revalidatePath("/settings");
   revalidatePath("/");
   return { ok: true, message: t.toast.savingsGoalSaved };

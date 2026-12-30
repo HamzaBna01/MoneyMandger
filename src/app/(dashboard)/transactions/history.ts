@@ -1,6 +1,7 @@
 import { timeReads } from "@/lib/performance";
 import { accountOptions, categoryOptions } from "@/lib/household-options";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 
 import { format, isToday, isYesterday } from "date-fns";
 import type { Locale as DateFnsLocale } from "date-fns";
@@ -25,19 +26,45 @@ function dayLabel(d: Date, dict: Dictionary, df: DateFnsLocale) {
   return format(d, "EEEE, d MMMM yyyy", { locale: df });
 }
 
+export const historyType = z.enum(["all", "INCOME", "EXPENSE", "TRANSFER"]);
 export const historyFilters = z.object({
-  q: z.string(), accountId: z.string(), categoryId: z.string(), month: z.string(), sort: z.enum(["oldest", "newest"]),
+  type: historyType,
+  q: z.string(), accountId: z.string(), categoryId: z.string(), month: z.string(),
 });
 
 export const historyCursor = z.object({ date: z.date(), createdAt: z.date(), id: z.string() });
 
+// Sum one magnitude per matching transfer, even when only one account or
+// note matches. Older transfers can have two positive legs or no group ID.
+async function transferVolume(householdId: string, filters: z.infer<typeof historyFilters>, period: ReturnType<typeof reportRange> | null) {
+  const mysql = process.env.DATABASE_URL?.startsWith("mysql://");
+  const source = mysql
+    ? Prisma.sql`FROM \`Transaction\` t JOIN Account a ON a.id = t.accountId WHERE a.householdId = ${householdId}`
+    : Prisma.sql`FROM "Transaction" t JOIN "Account" a ON a.id = t."accountId" WHERE a."householdId" = ${householdId}`;
+  const amount = mysql ? Prisma.sql`t.amountCents` : Prisma.sql`t."amountCents"`;
+  const group = mysql ? Prisma.sql`t.transferGroupId` : Prisma.sql`t."transferGroupId"`;
+  const category = mysql ? Prisma.sql`t.categoryId` : Prisma.sql`t."categoryId"`;
+  const like = mysql ? Prisma.sql`LIKE` : Prisma.sql`ILIKE`;
+  const [row] = await prisma.$queryRaw<{ total: bigint | Prisma.Decimal }[]>`
+    SELECT COALESCE(SUM(volume), 0) AS total FROM (
+      SELECT MAX(ABS(${amount})) AS volume
+      ${source} AND t.type = 'TRANSFER'
+      ${filters.accountId ? Prisma.sql`AND a.id = ${filters.accountId}` : Prisma.empty}
+      ${filters.categoryId ? Prisma.sql`AND ${category} = ${filters.categoryId}` : Prisma.empty}
+      ${period ? Prisma.sql`AND t.date BETWEEN ${period.start} AND ${period.end}` : Prisma.empty}
+      ${filters.q ? Prisma.sql`AND t.note ${like} ${"%" + filters.q + "%"}` : Prisma.empty}
+      GROUP BY ${group}, COALESCE(${group}, t.id)
+    ) AS transfers
+  `;
+  return Number(row.total);
+}
+
 export async function transactionBatch(filters: z.infer<typeof historyFilters>, cursor?: z.infer<typeof historyCursor>) {
-  const { q, accountId, categoryId, sort } = filters;
+  const { q, accountId, categoryId } = filters;
   const [{ householdId, household }, locale] = await Promise.all([requireHousehold(), getLocale()]);
   const currency = household.baseCurrency;
   const df = dateLocale(locale);
   const period = filters.month === "all" ? null : reportRange(filters.month, df);
-  const direction = sort === "oldest" ? "asc" : "desc";
 
   const where: Record<string, unknown> = { account: { householdId } };
   if (accountId) where.accountId = accountId;
@@ -52,26 +79,29 @@ export async function transactionBatch(filters: z.infer<typeof historyFilters>, 
 
   const pageSize = 50;
   // Match the full order tuple, even when the previous last row was deleted.
-  const op = direction === "asc" ? "gt" : "lt";
   const after = cursor ? {
     OR: [
-      { date: { [op]: cursor.date } },
-      { date: cursor.date, createdAt: { [op]: cursor.createdAt } },
-      { date: cursor.date, createdAt: cursor.createdAt, id: { [op]: cursor.id } },
+      { date: { lt: cursor.date } },
+      { date: cursor.date, createdAt: { lt: cursor.createdAt } },
+      { date: cursor.date, createdAt: cursor.createdAt, id: { lt: cursor.id } },
     ],
   } : {};
   const finishReads = timeReads(cursor ? "transactions.more" : "transactions");
-  const [results, accounts, categories, totals, dict] = await Promise.all([
+  const [results, accounts, categories, totals, transferred, dict] = await Promise.all([
     prisma.transaction.findMany({
-      where: { ...where, ...after },
+      where: { ...where, ...after, ...(filters.type !== "all" && { type: filters.type }) },
       select: { id: true, accountId: true, categoryId: true, amountCents: true, type: true,
         date: true, createdAt: true, note: true, recurringRuleId: true, transferGroupId: true },
-      orderBy: [{ date: direction }, { createdAt: direction }, { id: direction }],
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       take: pageSize + 1,
     }),
     accountOptions(householdId),
     categoryOptions(householdId),
-    cursor ? [] : prisma.transaction.groupBy({ by: ["type"], where, _sum: { amountCents: true } }),
+    // Keep the overview stable while filtering the list by type.
+    cursor ? [] : prisma.transaction.groupBy({
+      by: ["type"], where: { ...where, type: { in: ["INCOME", "EXPENSE"] } }, _sum: { amountCents: true },
+    }),
+    !cursor && filters.type === "TRANSFER" ? transferVolume(householdId, filters, period) : 0,
     getDictionary(locale),
   ]);
 
@@ -122,8 +152,11 @@ export async function transactionBatch(filters: z.infer<typeof historyFilters>, 
 
     if (t.type === "TRANSFER" && t.transferGroupId) {
       const pair = legsByGroup.get(t.transferGroupId) ?? [];
-      const from = pair.find((l) => l.amountCents < 0) ?? t;
-      const to = pair.find((l) => l.amountCents > 0);
+      const debit = pair.find(l => l.amountCents < 0);
+      // Legacy unsigned pairs have no reliable direction. Pick a stable row
+      // across filters and pages, and show the two distinct accounts.
+      const from = debit ?? pair.reduce((a, b) => a.id < b.id ? a : b, t);
+      const to = pair.find(l => l.id !== from.id);
       const fromName = accountName.get(from.accountId) ?? dict.transactions.account;
       const toName = to
         ? accountName.get(to.accountId) ?? dict.transactions.account
@@ -131,7 +164,7 @@ export async function transactionBatch(filters: z.infer<typeof historyFilters>, 
       const amt = Math.abs(t.amountCents);
 
       const parts = [
-        `${fromName} → ${toName}`,
+        `${fromName} ${debit ? "→" : "↔"} ${toName}`,
         format(t.date, "d MMM yyyy", { locale: df }),
       ];
       if (t.note) parts.push(t.note);
@@ -181,5 +214,5 @@ export async function transactionBatch(filters: z.infer<typeof historyFilters>, 
   const nextCursor = last && results.length > pageSize
     ? { id: last.id, date: last.date, createdAt: last.createdAt }
     : null;
-  return { groups, nextCursor, accounts, categories, totals, currency, period };
+  return { groups, nextCursor, accounts, categories, totals, transferred, currency, period };
 }

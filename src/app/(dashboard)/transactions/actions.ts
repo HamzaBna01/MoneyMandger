@@ -39,7 +39,7 @@ async function assertSufficientBalance(
 }
 
 function revalidateAll() {
-  for (const p of ["/", "/transactions", "/accounts", "/budgets", "/reports"]) {
+  for (const p of ["/", "/transactions", "/accounts", "/budgets", "/reports", "/savings"]) {
     revalidatePath(p);
   }
 }

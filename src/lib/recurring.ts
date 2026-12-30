@@ -1,6 +1,9 @@
-import { addDays, addWeeks, addMonths, addYears } from "date-fns";
-import { Prisma, type Cadence, type TxType } from "@prisma/client";
+import { cache } from "react";
+import { advance } from "./cadence";
+import { Prisma, type TxType } from "@prisma/client";
 import { prisma } from "./prisma";
+
+export { advance };
 
 /**
  * Effect of a transaction on its account balance, in cents.
@@ -12,19 +15,6 @@ export function balanceDelta(type: TxType, amountCents: number): number {
   if (type === "INCOME") return amountCents;
   if (type === "EXPENSE") return -amountCents;
   return amountCents; // TRANSFER: amountCents is already signed
-}
-
-export function advance(date: Date, cadence: Cadence): Date {
-  switch (cadence) {
-    case "DAILY":
-      return addDays(date, 1);
-    case "WEEKLY":
-      return addWeeks(date, 1);
-    case "MONTHLY":
-      return addMonths(date, 1);
-    case "YEARLY":
-      return addYears(date, 1);
-  }
 }
 
 export interface MaterializeResult {
@@ -118,3 +108,6 @@ async function ownerId(
   if (!any) throw new Error("Household has no members");
   return any.userId;
 }
+
+// The dashboard layout and page can render concurrently. Post due rules once per request.
+export const postDashboardRules = cache(materializeDueRules);

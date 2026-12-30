@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { ArrowUp, ArrowDown } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export interface MetricDelta {
@@ -16,49 +16,35 @@ export function MetricCard({
   label,
   value,
   icon: Icon,
-  tone = "default",
-  hint,
+  tone,
   delta,
 }: {
   label: string;
   value: React.ReactNode;
   icon: LucideIcon;
-  tone?: "default" | "positive" | "negative";
-  hint?: string;
+  tone: "positive" | "negative";
   delta?: MetricDelta;
 }) {
   const Arrow = delta?.up ? ArrowUp : ArrowDown;
+  const income = tone === "positive";
   return (
-    <Card className="h-full justify-center">
-      <CardContent className="flex items-center gap-4 p-5">
-        <span
-          className={cn(
-            "relative flex size-12 shrink-0 items-center justify-center rounded-2xl ring-1 ring-inset",
-            tone === "positive" && "bg-positive/12 text-positive ring-positive/25 dark:shadow-[0_0_24px_-6px_var(--positive)]",
-            tone === "negative" && "bg-negative/12 text-negative ring-negative/25 dark:shadow-[0_0_24px_-6px_var(--negative)]",
-            tone === "default" && "bg-primary/12 text-primary ring-primary/25 dark:shadow-[0_0_24px_-6px_var(--primary)]"
-          )}
-        >
-          <Icon className="size-5" />
+    <Link href="/reports" data-slot="card" className={cn(
+      "relative isolate flex min-w-0 flex-col gap-2 overflow-hidden rounded-2xl border bg-card p-3 transition-colors hover:border-primary/40 sm:p-4",
+      income ? "border-positive/20" : "border-negative/20",
+    )}>
+      <span aria-hidden className={cn("absolute -end-10 -top-10 -z-10 size-32 rounded-full blur-2xl", income ? "bg-positive/10" : "bg-negative/10")} />
+      <span className="flex flex-1 items-center gap-2 text-xs font-medium leading-tight text-muted-foreground">
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl", income ? "bg-positive/12 text-positive-strong" : "bg-negative/12 text-destructive")}>
+          <Icon className="size-4" />
         </span>
-        <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-          <p className="font-display truncate text-2xl font-bold tabular-nums">{value}</p>
-          {delta ? (
-            <p
-              className={cn(
-                "flex items-center gap-0.5 text-xs tabular-nums",
-                delta.tone === "positive" ? "text-positive" : "text-negative"
-              )}
-            >
-              <Arrow className="size-3 shrink-0" />
-              {delta.text}
-            </p>
-          ) : (
-            hint && <p className="text-xs text-muted-foreground">{hint}</p>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+        {label}
+      </span>
+      <bdi dir="ltr" className="font-display text-base font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] min-[380px]:text-lg sm:text-xl">{value}</bdi>
+      {delta && (
+        <span className={cn("flex items-center gap-1 text-xs tabular-nums", delta.tone === "positive" ? "text-positive-strong" : "text-destructive")}>
+          <Arrow className="size-3 shrink-0" />{delta.text}
+        </span>
+      )}
+    </Link>
   );
 }

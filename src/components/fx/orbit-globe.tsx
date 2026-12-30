@@ -61,11 +61,11 @@ export function OrbitGlobe({
     if (!canvas || !ctx) return;
 
     // Read the color stops once per change, outside the animation loop.
-    const dark = document.documentElement.classList.contains("dark");
+    const dark = resolvedTheme ? resolvedTheme === "dark" : document.documentElement.classList.contains("dark");
     const styles = getComputedStyle(document.documentElement);
     const palette = [...(dark ? SAT_COLORS_DARK : SAT_COLORS_LIGHT)];
-    palette[0] = styles.getPropertyValue("--chart-1").trim();
-    palette[1] = styles.getPropertyValue("--chart-2").trim();
+    palette[0] = styles.getPropertyValue(dark ? "--light" : "--ink").trim();
+    palette[1] = styles.getPropertyValue(dark ? "--flare" : "--chart-2").trim();
     const channels = palette[0].slice(1).match(/../g)?.map(hex => parseInt(hex, 16)) ?? [128, 128, 128];
     const neon = channels.join(",");
     const tint = (base: number, amount: number) =>
@@ -91,9 +91,11 @@ export function OrbitGlobe({
     const pointer = { x: 0, y: 0 };
     const tilt = { x: 0, y: 0 };
 
+    let compact = false;
     const resize = () => {
       const r = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      compact = r.width < 180;
+      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2);
       w = r.width;
       h = r.height;
       canvas.width = Math.round(w * dpr);
@@ -103,6 +105,7 @@ export function OrbitGlobe({
     };
 
     const onMove = (e: PointerEvent) => {
+      if (!visible || compact || e.pointerType === "touch") return;
       const r = canvas.getBoundingClientRect();
       pointer.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
       pointer.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
@@ -115,7 +118,7 @@ export function OrbitGlobe({
       tilt.x += (pointer.y * 0.2 - tilt.x) * 0.05;
       tilt.y += (pointer.x * 0.5 - tilt.y) * 0.05;
 
-      const R = Math.min(w, h) * 0.3;
+      const R = Math.min(w, h) * (compact ? 0.265 : 0.285);
       const cx = w / 2;
       const cy = h / 2;
       const spin = t * 0.22 + tilt.y;
@@ -146,13 +149,16 @@ export function OrbitGlobe({
           )
         );
 
+      // Project each ring once and reuse its points for both depth passes.
+      const steps = compact ? 48 : 80;
+      const rings = RINGS.map(ring => Array.from({ length: steps + 1 }, (_, i) =>
+        project(ringPoint(ring, (i / steps) * Math.PI * 2))));
       const drawRings = (front: boolean) => {
         ctx.lineWidth = 1.1;
-        for (const ring of RINGS) {
-          const steps = 140;
-          let prev = project(ringPoint(ring, 0));
+        for (const [index, ring] of RINGS.entries()) {
+          let prev = rings[index][0];
           for (let i = 1; i <= steps; i++) {
-            const p = project(ringPoint(ring, (i / steps) * Math.PI * 2));
+            const p = rings[index][i];
             const z = (p.z + prev.z) / 2;
             if (z >= 0 === front) {
               const a = front ? 0.25 + 0.55 * Math.min(1, z / ring.r) : 0.1;
@@ -174,13 +180,14 @@ export function OrbitGlobe({
           if (head.z >= 0 !== front) continue;
           const color = palette[sat.color % palette.length];
           const dir = Math.sign(sat.ring.speed);
+          const size = sat.size * (compact ? 0.5 : 0.8);
           // Comet tail
           for (let k = 12; k >= 1; k--) {
             const p = project(ringPoint(sat.ring, theta - dir * k * 0.035));
             ctx.globalAlpha = (1 - k / 13) * (front ? 0.5 : 0.18);
             ctx.fillStyle = color;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, sat.size * p.s * (1 - k / 16) * 0.7, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, size * p.s * (1 - k / 16) * 0.7, 0, Math.PI * 2);
             ctx.fill();
           }
           const p = project(head);
@@ -189,7 +196,7 @@ export function OrbitGlobe({
           ctx.shadowBlur = front ? 18 : 0;
           ctx.fillStyle = color;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, sat.size * p.s, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, size * p.s, 0, Math.PI * 2);
           ctx.fill();
           ctx.shadowBlur = 0;
           ctx.globalAlpha = 1;
@@ -243,11 +250,12 @@ export function OrbitGlobe({
         ctx.stroke();
       };
       ctx.lineWidth = 0.8;
+      const segments = compact ? 24 : 48;
       for (let lat = -60; lat <= 60; lat += 30) {
         const la = (lat * Math.PI) / 180;
         let prev = sphere(la, 0);
-        for (let i = 1; i <= 72; i++) {
-          const p = sphere(la, (i / 72) * Math.PI * 2);
+        for (let i = 1; i <= segments; i++) {
+          const p = sphere(la, (i / segments) * Math.PI * 2);
           seg(prev, p);
           prev = p;
         }
@@ -255,15 +263,16 @@ export function OrbitGlobe({
       for (let m = 0; m < 12; m++) {
         const lo = (m / 12) * Math.PI * 2;
         let prev = sphere(-Math.PI / 2, lo);
-        for (let i = 1; i <= 48; i++) {
-          const p = sphere(-Math.PI / 2 + (i / 48) * Math.PI, lo);
+        for (let i = 1; i <= segments / 2; i++) {
+          const p = sphere(-Math.PI / 2 + (i * 2 / segments) * Math.PI, lo);
           seg(prev, p);
           prev = p;
         }
       }
 
       // Surface data points
-      for (const s of SURFACE) {
+      for (let i = 0; i < SURFACE.length; i += compact ? 3 : 1) {
+        const s = SURFACE[i];
         const p = project(view(rotY(s, spin)));
         if (p.z < 0) continue;
         const pulse = 0.5 + 0.5 * Math.sin(t * 2 + s.x * 9 + s.y * 7);
@@ -293,7 +302,7 @@ export function OrbitGlobe({
 
     let lastFrame = 0;
     const loop = (now: number) => {
-      if (!document.documentElement.dataset.navigating && now - lastFrame >= 32) {
+      if (!document.documentElement.dataset.navigating && now - lastFrame >= (compact ? 40 : 32)) {
         draw(now);
         lastFrame = now;
       }

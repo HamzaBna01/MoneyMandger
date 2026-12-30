@@ -43,7 +43,7 @@ async function commit(work: (tx: Prisma.TransactionClient) => Promise<void>): Pr
     console.error(error);
     return { error: dict.common.couldNotUpdate };
   }
-  for (const path of ["/credits", "/accounts", "/", "/transactions", "/reports", "/settings"]) {
+  for (const path of ["/credits", "/accounts", "/", "/transactions", "/reports", "/savings", "/settings"]) {
     revalidatePath(path);
   }
   return { ok: true };
