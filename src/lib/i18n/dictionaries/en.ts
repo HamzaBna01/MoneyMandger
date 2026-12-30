@@ -203,6 +203,7 @@ export const en = {
     loadFailed: "Could not load more transactions. Try again.",
     loadMore: "Load more transactions",
     filters: "Filters",
+    resetFilters: "Reset filters",
     edit: "Edit",
     rowActions: "Actions for {name}",
     confirmDelete: "Delete this transaction?",

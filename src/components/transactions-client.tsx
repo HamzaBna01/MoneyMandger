@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { MoneyValue } from "@/components/money-visibility";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, ArrowUpDown, CalendarDays, Wifi, CreditCard, Grid2X2, Plus, Search, SlidersHorizontal, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarDays, Wifi, CreditCard, Grid2X2, Plus, RotateCcw, Search, SlidersHorizontal, Wallet, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -152,14 +152,22 @@ export function TransactionsClient({
     startTransition(() => router.replace(`/transactions?${params.toString()}`, { scroll: false }));
   }
 
-  // Debounced search.
+  function resetFilters() {
+    setQ("");
+    setOpenRow(null);
+    setFiltersOpen(false);
+    startTransition(() => router.replace("/transactions", { scroll: false }));
+  }
+
+  // Wait for navigation so a delayed search cannot restore cleared filters.
   useEffect(() => {
+    if (pending || q === filters.q) return;
     const id = setTimeout(() => {
-      if (q !== filters.q) setParam("q", q);
+      setParam("q", q);
     }, 350);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, searchParams]);
+  }, [q, filters.q, searchParams, pending]);
 
   function openAdd() {
     setOpenRow(null);
@@ -234,6 +242,12 @@ export function TransactionsClient({
               className="h-11 rounded-xl bg-card ps-10 dark:bg-card"
             />
           </div>
+          {(hasFilters || q || filters.q) && (
+            <Button type="button" variant="outline" aria-label={t.resetFilters} title={t.resetFilters}
+              onClick={resetFilters} className="size-11 shrink-0 rounded-xl bg-card text-primary dark:bg-card">
+              <RotateCcw aria-hidden className="size-4" />
+            </Button>
+          )}
           <Button type="button" variant="outline" aria-label={t.filters} title={t.filters}
             aria-expanded={filtersOpen} aria-controls="transaction-filters"
             onClick={() => setFiltersOpen(!filtersOpen)}

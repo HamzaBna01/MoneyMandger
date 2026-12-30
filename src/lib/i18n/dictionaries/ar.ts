@@ -202,6 +202,7 @@ export const ar: Dictionary = {
     loadFailed: "تعذر تحميل المزيد من المعاملات. حاول مجددًا.",
     loadMore: "عرض المزيد من المعاملات",
     filters: "عوامل التصفية",
+    resetFilters: "إعادة ضبط عوامل التصفية",
     edit: "تعديل",
     rowActions: "إجراءات {name}",
     confirmDelete: "هل تريد حذف هذه المعاملة؟",

@@ -202,6 +202,7 @@ export const fr: Dictionary = {
     loadFailed: "Impossible de charger la suite. Réessayez.",
     loadMore: "Afficher plus de transactions",
     filters: "Filtres",
+    resetFilters: "Réinitialiser les filtres",
     edit: "Modifier",
     rowActions: "Actions pour {name}",
     confirmDelete: "Supprimer cette transaction ?",

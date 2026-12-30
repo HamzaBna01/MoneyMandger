@@ -202,6 +202,7 @@ export const ary: Dictionary = {
     loadFailed: "ما قدرناش نحمّلو معاملات كثر. عاود جرّب.",
     loadMore: "عرض معاملات كثر",
     filters: "الفلاتر",
+    resetFilters: "رجّع الفلاتر للأصل",
     edit: "بدّل",
     rowActions: "الإجراءات ديال {name}",
     confirmDelete: "واش بغيتي تمسح هاد المعاملة؟",
