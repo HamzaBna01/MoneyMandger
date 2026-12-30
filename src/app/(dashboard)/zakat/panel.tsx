@@ -10,10 +10,13 @@ import { Button } from "@/components/ui/button";
 import { centsToInput, parseToCents } from "@/lib/money";
 import { calculateNisab, grams, trackerSchema, type Tracker, type Quote, type Balance } from "@/lib/nisab";
 import { saveTracker } from "./actions";
+import type { Hawl } from "@/lib/hawl";
+import { HawlCard } from "./hawl-card";
 
 type Field = "custom" | "assets" | "debts";
 
-export function NisabPanel({ initial, accounts, quote, devices, supported }: {
+export function NisabPanel({ initial, accounts, quote, devices, supported, today, hawl, version }: {
+  today: string; hawl: Hawl; version: string | null;
   initial: Tracker | null; accounts: (Balance & { name: string })[];
   quote: Quote | null; devices: boolean; supported: boolean;
 }) {
@@ -24,6 +27,10 @@ export function NisabPanel({ initial, accounts, quote, devices, supported }: {
   const [method, setMethod] = useState<Tracker["method"]>(initial?.method ?? "gold");
   const [selected, setSelected] = useState(() => accounts.filter(a => initial?.accounts.includes(a.id)).map(a => a.id));
   const [alerts, setAlerts] = useState(initial?.alerts ?? false);
+  const [startDate, setStartDate] = useState(hawl.start ?? "");
+  const [reset, setReset] = useState(hawl.reset);
+  const [reminders, setReminders] = useState(hawl.reminders);
+  const [dirty, setDirty] = useState(false);
   const prefill = (key: Field) => initial?.[key] ? centsToInput(initial[key]) : "";
   const [fields, setFields] = useState({ assets: prefill("assets"), debts: prefill("debts"), custom: prefill("custom") });
   const cents = (key: Field) => !fields[key] ? 0 : /^\d{1,10}([.,]\d{1,2})?$/.test(fields[key]) ? parseToCents(fields[key]) : NaN;
@@ -38,7 +45,7 @@ export function NisabPanel({ initial, accounts, quote, devices, supported }: {
   function save(value: Tracker | null) {
     start(async () => {
       try {
-        if (await saveTracker(value)) {
+        if (await saveTracker(value, { start: startDate || null, reset, reminders }, version)) {
           if (value) toast.success(t.saved);
         } else toast.error(dict.common.couldNotUpdate);
       } catch {
@@ -55,7 +62,9 @@ export function NisabPanel({ initial, accounts, quote, devices, supported }: {
     </label>;
   }
 
-  return <form className="mx-auto max-w-4xl space-y-5" onSubmit={e => {
+  return <form className="mx-auto max-w-4xl space-y-5" onChange={e => {
+    if (e.target.closest("form") === e.currentTarget) setDirty(true);
+  }} onSubmit={e => {
     e.preventDefault();
     if (valid) save(settings);
     else toast.error(t.invalid);
@@ -85,6 +94,9 @@ export function NisabPanel({ initial, accounts, quote, devices, supported }: {
       <p className="mt-3 max-w-xl text-xs leading-relaxed text-muted-foreground">{t.note}</p>
     </section>
 
+    <HawlCard hawl={hawl} today={today} version={version} start={startDate} setStart={setStartDate}
+      reset={reset} setReset={setReset}
+      dirty={!initial || dirty || method !== initial.method} />
     <div className="grid items-start gap-4 md:grid-cols-2">
       <section className="space-y-4 rounded-3xl border bg-card p-4 sm:p-5">
         <h2 className="flex items-center gap-2 font-semibold"><SlidersHorizontal size={17} className="text-primary"/>{t.method}</h2>
@@ -117,7 +129,10 @@ export function NisabPanel({ initial, accounts, quote, devices, supported }: {
       <label className="flex items-center gap-3 text-sm"><Bell size={18} className="shrink-0 text-primary"/>{t.alerts}
         <input type="checkbox" className="ms-auto size-5 shrink-0 accent-primary" checked={alerts} onChange={e => setAlerts(e.target.checked)}/>
       </label>
-      {alerts && !devices && <Link href="/credits?reminders=1" className="block text-sm text-primary underline">{t.enable}</Link>}
+      <label className="flex items-center gap-3 text-sm"><Bell size={18} className="shrink-0 text-primary"/>{t.remind}
+        <input type="checkbox" className="ms-auto size-5 shrink-0 accent-primary" checked={reminders} onChange={e => setReminders(e.target.checked)}/>
+      </label>
+      {(alerts || reminders) && !devices && <Link href="/credits?reminders=1" className="block text-sm text-primary underline">{t.enable}</Link>}
       <Button type="submit" className="h-11 w-full rounded-full" disabled={pending}>{pending ? dict.common.loading : dict.common.save}</Button>
       {initial && <Button type="button" variant="ghost" className="w-full text-muted-foreground" disabled={pending}
         onClick={() => { if (window.confirm(t.confirm)) save(null); }}>{t.stop}</Button>}

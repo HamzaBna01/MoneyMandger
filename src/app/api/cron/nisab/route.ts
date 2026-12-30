@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { calculateNisab, trackerSchema, type Quote } from "@/lib/nisab";
 import { dailyQuote, localDay } from "@/lib/nisab-quotes";
+import { observeHawl, readHawl, reminder } from "@/lib/hawl";
+import { fmt } from "@/lib/i18n/interpolate";
 import { pushConfig, sendPush } from "@/lib/web-push";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
@@ -26,20 +28,29 @@ async function check(row: NisabTracker, day: string, quote: Quote | null) {
   });
   if (!member || member.household.baseCurrency !== "MAD") return;
   const { reached, threshold } = calculateNisab(settings, member.household.accounts, quote);
-  if (!threshold || reached === !!row.reachedOn) return;
+  const previous = readHawl(row.settings, row.reachedOn);
+  const hawl = observeHawl(previous, day, threshold ? reached : null);
+  const reachedOn = !threshold ? row.reachedOn : reached ? row.reachedOn ?? day : null;
+  const crossed = !!reachedOn && !row.reachedOn && settings.alerts;
+  const alert = reminder(hawl, day);
+  if (reachedOn === row.reachedOn && previous === hawl && !alert) return;
 
-  // Claim the crossing once, without overwriting concurrent preference edits.
+  // Claim each reminder once, without overwriting a simultaneous payment or edit.
+  const claimedAt = new Date(Math.max(Date.now(), updatedAt.getTime() + 1));
   const { count } = await prisma.nisabTracker.updateMany({
     where: { membershipId, updatedAt, reachedOn: row.reachedOn },
-    data: { reachedOn: reached ? day : null },
+    data: { reachedOn, updatedAt: claimedAt, settings: { ...settings,
+      hawl: { ...hawl, lastAlert: alert?.key ?? hawl.lastAlert } } },
   });
-  if (!count || !reached || !settings.alerts || !pushConfig()) return;
+  if (!count || (!crossed && !alert) || !pushConfig()) return;
   const lang = isLocale(member.user.locale) ? member.user.locale : defaultLocale;
   const devices = await prisma.pushDevice.findMany({
     where: { membershipId, authVersion: member.user.authVersion },
   });
   if (!devices.length) return;
-  const payload = JSON.stringify({ title: "Barakah", body: (await getDictionary(lang)).zakat.push, lang, nisab: true });
+  const t = (await getDictionary(lang)).zakat;
+  const body = !alert ? t.push : alert.days ? fmt(t.upcoming, { days: alert.days }) : t.review;
+  const payload = JSON.stringify({ title: "Barakah", body, lang, nisab: true });
   const results = await Promise.allSettled(devices.map(async device => {
     const result = await sendPush({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, payload);
     if (result === "expired") {
@@ -47,7 +58,10 @@ async function check(row: NisabTracker, day: string, quote: Quote | null) {
     }
   }));
   if (results.every(r => r.status === "rejected")) {
-    await prisma.nisabTracker.updateMany({ where: { membershipId, reachedOn: day }, data: { reachedOn: null } });
+    await prisma.nisabTracker.updateMany({
+      where: { membershipId, updatedAt: claimedAt },
+      data: { reachedOn: row.reachedOn, settings: { ...settings, hawl } },
+    });
     throw Error("Nisab notification failed");
   }
 }
