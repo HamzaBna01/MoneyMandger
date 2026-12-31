@@ -124,9 +124,14 @@ export const resetPasswordSchema = z
 // Both fields optional: an empty amount clears the goal. Amount is parsed to
 // cents (and validated > 0) in the action; deadline is an optional yyyy-MM-dd.
 export const savingsGoalSchema = z.object({
+  start: z.string().trim(),
   amount: z.string().trim().optional().or(z.literal("")),
-  deadline: z.string().trim().optional().or(z.literal("")),
-});
+  deadline: z.string().trim(),
+}).refine(({ amount, start, deadline }) => !amount || (
+  (!start || z.iso.date().safeParse(start).success) &&
+  (!deadline || z.iso.date().safeParse(deadline).success) &&
+  (!start || !deadline || start <= deadline)
+));
 
 export const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email"),

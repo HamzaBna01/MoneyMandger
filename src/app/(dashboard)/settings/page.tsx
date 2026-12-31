@@ -39,6 +39,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       showHousehold={tab === "household"}
       household={{ name: household.name, baseCurrency: household.baseCurrency }}
       savingsGoal={{
+        start: household.savingsGoalStart?.toISOString().slice(0, 10) ??
+          (household.savingsMonthlyCents ? "" : format(new Date(), "yyyy-MM-dd")),
         amount: household.savingsMonthlyCents != null ? centsToInput(household.savingsMonthlyCents) : "",
         deadline: household.savingsGoalDeadline
           ? format(household.savingsGoalDeadline, "yyyy-MM-dd")

@@ -67,6 +67,7 @@ model Household {
   name                String
   baseCurrency        String    @default("MAD")
   savingsMonthlyCents Int?
+  savingsGoalStart    DateTime?
   savingsGoalDeadline DateTime?
   // Savings balance captured when the goal was set. Goal progress counts only
   // what's saved *after* this point, so money already set aside doesn't

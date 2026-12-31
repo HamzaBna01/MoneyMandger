@@ -76,7 +76,7 @@ export function SettingsClient({
 }: {
   showHousehold: boolean;
   household: { name: string; baseCurrency: string };
-  savingsGoal: { amount: string; deadline: string };
+  savingsGoal: { amount: string; start: string; deadline: string };
   profile: ProfileView;
   isOwner: boolean;
   members: MemberView[];
@@ -189,7 +189,7 @@ function SavingsGoalCard({
   goal,
   disabled,
 }: {
-  goal: { amount: string; deadline: string };
+  goal: { amount: string; start: string; deadline: string };
   disabled: boolean;
 }) {
   const [state, action] = useActionState<ActionState, FormData>(
@@ -197,6 +197,8 @@ function SavingsGoalCard({
     {}
   );
   const t = useDict().settings.savingsGoal;
+  const [start, setStart] = useState(goal.start);
+  const [hasAmount, setHasAmount] = useState(Boolean(goal.amount));
 
   useEffect(() => {
     if (state.message) toast.success(state.message);
@@ -214,21 +216,28 @@ function SavingsGoalCard({
       <CardContent>
         <form key={JSON.stringify(goal)} action={action} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+            <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="sg-amount">{t.target}</Label>
               <MoneyInput
                 id="sg-amount"
+                onChange={e => setHasAmount(Boolean(e.target.value.trim()))}
                 name="amount"
                 defaultValue={goal.amount}
                 placeholder={t.targetPlaceholder}
                 disabled={disabled}
               />
             </div>
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
+              <Label htmlFor="sg-start">{t.startDate}</Label>
+              <Input id="sg-start" name="start" type="date" value={start}
+                onChange={e => setStart(e.target.value)} disabled={disabled} />
+            </div>
+            <div className="min-w-0 space-y-2">
               <Label htmlFor="sg-deadline">{t.targetDate}</Label>
               <Input
                 id="sg-deadline"
                 name="deadline"
+                min={hasAmount && start ? start : undefined}
                 type="date"
                 defaultValue={goal.deadline}
                 disabled={disabled}

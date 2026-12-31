@@ -16,7 +16,12 @@ export async function SpendingPanel({ household, userId, accounts, canEditGoal }
   const currency = household.baseCurrency;
   const today = startOfDay(new Date());
   const until = addDays(today, 31);
-  const target = household.savingsMonthlyCents ?? 0;
+  const start = household.savingsGoalStart;
+  const deadline = household.savingsGoalDeadline;
+  const upcoming = !!start && start >= addDays(today, 1);
+  const expired = !!deadline && (start ? deadline : endOfMonth(deadline)) < today;
+  const target = upcoming || expired ? 0 : household.savingsMonthlyCents ?? 0;
+  const month = startOfMonth(today);
   const [rules, debts, deposits] = await Promise.all([
     prisma.recurringRule.findMany({
       where: { householdId, type: "EXPENSE", nextRun: { lt: until }, account: { type: { not: "SAVINGS" } } },
@@ -29,7 +34,7 @@ export async function SpendingPanel({ household, userId, accounts, canEditGoal }
     }),
     target && accounts.some(a => a.type === "SAVINGS") ? prisma.transaction.groupBy({
       by: ["type"],
-      where: { account: { householdId, type: "SAVINGS" }, date: { gte: startOfMonth(today), lt: addDays(today, 1) } },
+      where: { account: { householdId, type: "SAVINGS" }, date: { gte: start && start > month ? start : month, lt: addDays(today, 1) } },
       _sum: { amountCents: true },
     }) : [],
   ]);
@@ -39,13 +44,11 @@ export async function SpendingPanel({ household, userId, accounts, canEditGoal }
     deadline: household.savingsGoalDeadline,
     monthlyNet: deposits.reduce((sum, row) => sum + balanceDelta(row.type, row._sum.amountCents ?? 0), 0),
   });
-  const deadline = household.savingsGoalDeadline;
-  const expired = deadline !== null && endOfMonth(deadline) < today;
   return (
     <>
       <SpendingCard plan={plan} currency={currency} todayKey={format(today, "yyyy-MM-dd")}
         preferenceKey={`barakah-payday-${householdId}-${userId}`} />
-      <DashboardGoal target={expired ? 0 : target} remaining={plan.savings} currency={currency}
+      <DashboardGoal target={target} remaining={plan.savings} currency={currency} upcoming={upcoming ? start : null}
         canEdit={canEditGoal} expired={expired} />
     </>
   );

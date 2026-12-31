@@ -5,7 +5,8 @@ import { ArrowRight, Target } from "lucide-react";
 import { useDict } from "./i18n-provider";
 import { MoneyAmount, useAmountsHidden } from "./money-visibility";
 
-export function DashboardGoal({ target, remaining, currency, canEdit, expired }: {
+export function DashboardGoal({ target, remaining, currency, canEdit, expired, upcoming }: {
+  upcoming: Date | null;
   target: number;
   remaining: number;
   currency: string;
@@ -16,7 +17,7 @@ export function DashboardGoal({ target, remaining, currency, canEdit, expired }:
   const hidden = useAmountsHidden();
   const saved = target - remaining;
   const progress = target ? Math.floor(saved * 100 / target) : 0;
-  const setup = !target && canEdit;
+  const setup = !target && canEdit && !upcoming;
   return (
     <Link href={setup ? "/settings?tab=household#savings-goal" : "/savings"}
       data-slot="card" className="group min-w-0 space-y-4 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/40 sm:p-6">
@@ -28,7 +29,9 @@ export function DashboardGoal({ target, remaining, currency, canEdit, expired }:
         {setup && <span className="text-sm font-semibold text-primary">{expired ? dict.savings.editGoal : dict.savings.setGoal}</span>}
         <ArrowRight className="size-4 shrink-0 text-primary rtl:rotate-180" />
       </div>
-      {target ? (
+      {upcoming ? <p className="text-sm text-muted-foreground">
+        {dict.settings.savingsGoal.startDate} · {upcoming.toISOString().slice(0, 10)}
+      </p> : target ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <bdi dir="ltr" className="font-display text-xl font-bold tabular-nums [overflow-wrap:anywhere]">

@@ -34,16 +34,14 @@ export interface SavingsProjection {
   goal?: {
     /** What the household chose to set aside each month. */
     monthlyTargetCents: number;
-    /** Contributing months from now until the deadline (always >= 1). */
+    start: Date | null;
+    active: boolean;
+    /** Inclusive calendar months in the goal period. */
     months: number;
     /** Total to reach by the deadline, derived as monthlyTarget × months. */
     targetCents: number;
     deadline: Date;
-    /**
-     * Amount saved *since the goal was set* (currentCents − baseline, never
-     * negative). This — not the whole savings balance — is what counts toward
-     * the goal, so money set aside beforehand doesn't pre-fill the bar.
-     */
+    /** Net savings in the selected period, or balance growth for legacy goals. */
     savedCents: number;
     /** Projected saved-toward-goal amount on the deadline at the current pace. */
     projectedCents: number;
@@ -64,6 +62,8 @@ export function buildSavingsProjection(opts: {
   /** The amount the household wants to save each month (drives the goal). */
   monthlyTargetCents?: number | null;
   goalDeadline?: Date | null;
+  goalStart?: Date | null;
+  goalNetCents?: number;
   /**
    * Savings balance when the goal was set. Only what's saved beyond this counts
    * toward the goal. Null/undefined (e.g. legacy goals) counts from zero.
@@ -84,24 +84,23 @@ export function buildSavingsProjection(opts: {
   if (opts.monthlyTargetCents && opts.monthlyTargetCents > 0) {
     // No explicit deadline → measure against the end of the year.
     const deadline = opts.goalDeadline ?? yearEnd;
-    // Include the current month, so a goal ending this month still expects
-    // one contribution.
-    const months = monthsUntil(deadline, now) + 1;
+    // Dated goals retain their full target as the months pass.
+    const start = opts.goalStart ?? null;
+    const months = monthsUntil(deadline, start ?? now) + 1;
     const targetCents = opts.monthlyTargetCents * months;
-    // Count only what's been saved since the goal was set — money already in
-    // the account at that moment (the baseline) doesn't count toward it.
-    const savedCents = Math.max(
-      0,
-      opts.currentCents - (opts.goalBaselineCents ?? 0)
-    );
+    const upcoming = start && start > now;
+    const savedCents = upcoming ? 0 : Math.max(0, opts.goalNetCents ??
+      (opts.currentCents - (opts.goalBaselineCents ?? 0)));
     // Project the saved-toward-goal amount forward at the current pace.
-    const projectedCents = projectBalance(
+    const projectedCents = upcoming ? Math.max(0, months * opts.monthlyAvgCents) : projectBalance(
       savedCents,
       opts.monthlyAvgCents,
       deadline,
       now
     );
     projection.goal = {
+      start,
+      active: !upcoming && now.toISOString().slice(0, 10) <= deadline.toISOString().slice(0, 10),
       monthlyTargetCents: opts.monthlyTargetCents,
       months,
       targetCents,

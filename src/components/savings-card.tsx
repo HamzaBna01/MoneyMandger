@@ -101,6 +101,9 @@ export function SavingsCard({
                     amount: displayMoney(goal.monthlyTargetCents, currency),
                   })}
                 </p>
+                {goal.start && <p className="text-xs text-muted-foreground">
+                  {dict.settings.savingsGoal.startDate} · {format(goal.start, "d MMM yyyy", { locale: df })}
+                </p>}
                 <p className="text-xs text-muted-foreground">
                   {fmt(t.targetBy, {
                     amount: displayMoney(goal.targetCents, currency),
@@ -108,7 +111,7 @@ export function SavingsCard({
                   })}
                 </p>
               </div>
-              <OnTrackBadge onTrack={goal.onTrack} dict={dict} />
+              {goal.active && <OnTrackBadge onTrack={goal.onTrack} dict={dict} />}
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
               <div
@@ -130,7 +133,7 @@ export function SavingsCard({
                 : t.goalReached}
             </p>
             {/* Warn when the monthly pace falls short of the chosen target. */}
-            {!goal.onTrack && goal.shortfallCents > 0 && (
+            {goal.active && !goal.onTrack && goal.shortfallCents > 0 && (
               <p className="flex items-start gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-xs font-medium text-warning">
                 <AlertTriangle className="size-4 shrink-0" />
                 <span>

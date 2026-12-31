@@ -5,7 +5,7 @@ import { MoneyAmount } from "@/components/money-visibility";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { getLocale } from "@/lib/i18n/server";
 import { prisma } from "@/lib/prisma";
-import { monthlySavingsAverage } from "@/lib/queries";
+import { goalSavings, monthlySavingsAverage } from "@/lib/queries";
 import { postDashboardRules } from "@/lib/recurring";
 import { buildSavingsProjection } from "@/lib/savings";
 import { requireHousehold } from "@/lib/session";
@@ -15,13 +15,15 @@ export default async function SavingsPage() {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   await postDashboardRules(householdId);
-  const [accounts, monthlyAvgCents] = await Promise.all([
+  const { savingsGoalStart: start, savingsGoalDeadline: end } = household;
+  const [accounts, monthlyAvgCents, goalNetCents] = await Promise.all([
     prisma.account.findMany({
       where: { householdId, type: "SAVINGS" },
       select: { id: true, name: true, balanceCents: true },
       orderBy: { balanceCents: "desc" },
     }),
     monthlySavingsAverage(householdId),
+    start && end ? goalSavings(householdId, start, end) : undefined,
   ]);
   const currency = household.baseCurrency;
   const projection = buildSavingsProjection({
@@ -29,6 +31,8 @@ export default async function SavingsPage() {
     monthlyAvgCents,
     monthlyTargetCents: household.savingsMonthlyCents,
     goalDeadline: household.savingsGoalDeadline,
+    goalStart: start,
+    goalNetCents,
     goalBaselineCents: household.savingsGoalBaselineCents,
   });
 

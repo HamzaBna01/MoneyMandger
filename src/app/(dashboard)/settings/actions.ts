@@ -13,7 +13,7 @@ import {
   savingsGoalSchema,
 } from "@/lib/validations";
 import { parseToCents } from "@/lib/money";
-import { savingsBalance } from "@/lib/queries";
+import { format } from "date-fns";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { fmt } from "@/lib/i18n/interpolate";
@@ -70,11 +70,12 @@ export async function updateSavingsGoal(
   if (!isOwner(role)) return { error: t.errors.ownerOnly };
 
   const parsed = savingsGoalSchema.safeParse({
+    start: formData.get("start") || (household.savingsMonthlyCents ? "" : format(new Date(), "yyyy-MM-dd")),
     amount: formData.get("amount"),
-    deadline: formData.get("deadline"),
+    deadline: formData.get("deadline") ?? "",
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? t.errors.invalidInput };
+    return { error: t.errors.validTargetDate };
   }
 
   const rawAmount = parsed.data.amount?.trim();
@@ -86,6 +87,7 @@ export async function updateSavingsGoal(
       where: { id: householdId },
       data: {
         savingsMonthlyCents: null,
+        savingsGoalStart: null,
         savingsGoalDeadline: null,
         savingsGoalBaselineCents: null,
       },
@@ -101,26 +103,17 @@ export async function updateSavingsGoal(
     return { error: t.errors.validGoalAmount };
   }
 
-  let deadline: Date | null = null;
-  if (parsed.data.deadline) {
-    deadline = new Date(parsed.data.deadline);
-    if (isNaN(deadline.getTime())) return { error: t.errors.validTargetDate };
-  }
-
-  // Capture the current savings balance as the baseline when a goal is first
-  // set, so money already put aside doesn't count toward it. Editing an
-  // existing goal keeps the original baseline (progress carries over).
-  const hasGoal = household.savingsMonthlyCents != null;
-  const baselineCents = hasGoal
-    ? household.savingsGoalBaselineCents
-    : await savingsBalance(householdId);
+  const start = parsed.data.start || household.savingsGoalStart?.toISOString().slice(0, 10);
+  const end = parsed.data.deadline || (start ? start.slice(0, 4) + "-12-31" : null);
+  if (start && end && end < start) return { error: t.errors.validTargetDate };
 
   await prisma.household.update({
     where: { id: householdId },
     data: {
       savingsMonthlyCents: cents,
-      savingsGoalDeadline: deadline,
-      savingsGoalBaselineCents: baselineCents,
+      savingsGoalStart: start ? new Date(start) : null,
+      savingsGoalDeadline: end ? new Date(end) : null,
+      savingsGoalBaselineCents: start ? null : household.savingsGoalBaselineCents,
     },
   });
 

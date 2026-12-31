@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import {
+  endOfDay,
   startOfMonth,
   subMonths,
   addMonths,
@@ -90,13 +91,15 @@ export async function periodTotals(householdId: string, starts: Date[], end: Dat
   return { totals, spent };
 }
 
-/** Current total across SAVINGS-type accounts (money explicitly set aside). */
-export async function savingsBalance(householdId: string): Promise<number> {
-  const res = await prisma.account.aggregate({
-    where: { householdId, type: "SAVINGS" },
-    _sum: { balanceCents: true },
+export async function goalSavings(householdId: string, start: Date, end: Date, today = new Date()) {
+  const through = endOfDay(end < today ? end : today);
+  if (start > through) return 0;
+  const rows = await prisma.transaction.groupBy({
+    by: ["type"],
+    where: { account: { householdId, type: "SAVINGS" }, date: { gte: start, lte: through } },
+    _sum: { amountCents: true },
   });
-  return res._sum.balanceCents ?? 0;
+  return rows.reduce((total, row) => total + (row.type === "EXPENSE" ? -1 : 1) * (row._sum.amountCents ?? 0), 0);
 }
 
 /**
